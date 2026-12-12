@@ -1,0 +1,1848 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Wortduell – Creme Edition</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+ --bg:#f7f4ec;--surface:rgba(255,254,250,.91);--surface-2:#fbf8f0;--ink:#332d27;--muted:#8d8377;
+ --line:#e9e0d1;--accent:#b58a54;--accent-dark:#8c6637;--accent-soft:#f4ead8;
+ --gold:#c7a46a;--ok:#36775c;--bad:#b65b5b;color-scheme:light;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent} html,body{touch-action:pan-y; -ms-touch-action:pan-y;}
+html,body{min-height:100%;margin:0}
+body{font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:radial-gradient(ellipse at 8% 4%,rgba(255,255,255,.98) 0,transparent 34%),radial-gradient(ellipse at 92% 18%,rgba(232,215,184,.38) 0,transparent 31%),radial-gradient(ellipse at 48% 100%,rgba(235,226,207,.58) 0,transparent 42%),linear-gradient(145deg,#fbfaf5 0%,#f2eee4 52%,#faf8f1 100%);background-attachment:fixed;display:flex;justify-content:center;overflow-x:hidden}
+body:before,body:after{content:"";position:fixed;pointer-events:none;border-radius:50%;filter:blur(2px);z-index:0}
+body:before{width:230px;height:230px;top:9%;right:-135px;background:radial-gradient(circle,rgba(207,177,125,.18),transparent 70%);animation:floatGlow 9s ease-in-out infinite}
+body:after{width:260px;height:260px;bottom:4%;left:-165px;background:radial-gradient(circle,rgba(255,255,255,.9),transparent 70%);animation:floatGlow 12s ease-in-out infinite reverse}
+.wrap{position:relative;z-index:1;width:100%;max-width:510px;padding:17px 15px calc(30px + env(safe-area-inset-bottom))}
+.appbar{height:48px;display:flex;align-items:center;justify-content:space-between;margin:0 3px 15px;padding:0 2px}
+.brand{display:flex;align-items:center;gap:9px;font-size:11px;font-weight:900;letter-spacing:.2em;color:#9b8057}
+.brand-mark{display:grid;place-items:center;width:30px;height:30px;border-radius:11px;background:linear-gradient(145deg,#fffefa,#eee3ce);border:1px solid #e8dcc6;box-shadow:0 4px 12px rgba(119,91,49,.12);color:#a47b43;font-size:17px}
+.gear{width:40px;height:40px;padding:0;border-radius:14px;border:1px solid rgba(222,207,181,.9);background:linear-gradient(145deg,rgba(255,255,252,.98),rgba(243,235,219,.92));color:#8e7045;font-size:18px;box-shadow:0 6px 16px rgba(92,72,40,.11),inset 0 1px 0 #fff;transition:transform .35s,box-shadow .25s}
+.gear:active{transform:rotate(35deg) scale(.94)}
+.card{position:relative;overflow:hidden;background:var(--surface);border:1px solid rgba(232,222,204,.92);border-radius:25px;padding:22px 19px;margin-bottom:15px;box-shadow:0 17px 42px rgba(76,62,39,.075),0 4px 12px rgba(76,62,39,.035),inset 0 1px 0 rgba(255,255,255,.95);backdrop-filter:blur(16px);animation:cardIn .55s cubic-bezier(.2,.8,.2,1) both}
+.card:before{content:"";position:absolute;inset:0 16% auto;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent);pointer-events:none}
+.card:after{content:"";position:absolute;width:130px;height:130px;right:-78px;top:-84px;border-radius:50%;background:radial-gradient(circle,rgba(213,190,151,.17),transparent 70%);pointer-events:none}
+h1{font-size:28px;line-height:1.13;letter-spacing:-.05em;margin:0 0 9px;font-weight:880;color:#332c24}
+h2{font-size:20px;letter-spacing:-.03em;margin:0 0 11px;font-weight:830;color:#3b3329}
+p.s{font-size:13px;color:var(--muted);line-height:1.65;margin:0 0 18px}
+[hidden]{display:none!important}
+label.hint{display:block;margin:0 0 8px;font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:850;color:#907b5c}
+button,input{font:inherit;font-weight:650;font-size:15px;padding:14px;border-radius:15px;border:1px solid #e6dece;background:rgba(255,255,252,.94);color:var(--ink);min-width:0;outline:none;transition:border-color .2s,box-shadow .25s,transform .2s,background .2s}
+input{width:100%;font-weight:500;letter-spacing:0;background:#fffefa;box-shadow:inset 0 2px 5px rgba(93,76,48,.025)}
+input::placeholder{color:#b0a697}
+input:focus{border-color:#c4a36f;box-shadow:0 0 0 4px rgba(181,138,84,.13),0 5px 16px rgba(126,98,53,.07);background:#fff}
+button{cursor:pointer;box-shadow:0 4px 10px rgba(75,61,40,.055),inset 0 1px 0 rgba(255,255,255,.85)}
+button:active{transform:scale(.982)}
+button:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}
+button.pri{background:linear-gradient(135deg,#c8a875 0%,#a77e49 55%,#8f693c 100%);border:1px solid rgba(137,101,55,.55);color:#fffdf8;box-shadow:0 9px 20px rgba(145,108,58,.23),inset 0 1px 0 rgba(255,255,255,.28);text-shadow:0 1px 1px rgba(75,49,20,.14)}
+button.sec{background:#faf7ef;border-color:#e9e0d1;color:#847661}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+.one{display:grid;gap:9px;margin-top:10px}
+#home h1:before{content:"✦";display:inline-grid;place-items:center;width:37px;height:37px;margin-right:10px;border-radius:13px;background:linear-gradient(145deg,#fffdf7,#eee2cb);border:1px solid #e8dcc5;color:#a47d49;font-size:19px;vertical-align:2px;box-shadow:0 5px 13px rgba(138,106,58,.12)}
+#home .one button{min-height:54px;font-size:15px}
+#home>div[style*="text-align:center"]{font-size:10px!important;letter-spacing:.2em;font-weight:850;color:#b1a28b!important;margin:18px!important}
+.cat{text-align:center;font-size:25px;font-weight:850;margin:16px 0;color:var(--accent-dark)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:10px;font-weight:850;letter-spacing:.13em;color:#9a896f;margin-bottom:15px}
+.who{font-size:16px;font-weight:820;margin:16px 0 10px;color:#4a3e2e}
+.q{background:linear-gradient(135deg,#fffefa,#f8f3e8);border:1px solid #e9dfce;border-radius:16px;padding:14px;font-size:15px;margin:9px 0;overflow-wrap:anywhere;line-height:1.5;box-shadow:0 5px 14px rgba(89,72,43,.04)}
+.secret{font-size:21px;font-weight:850;text-align:center;padding:16px;border-radius:16px;background:linear-gradient(135deg,#fbf5e9,#f2e7d2);border:1px dashed #d2bd96;margin:9px 0;color:#82643c}
+.big{font-size:16px;padding:15px 8px;color:#fff;border:0}
+.by{background:linear-gradient(135deg,#4d9272,#2f7053)}.bn{background:linear-gradient(135deg,#c97870,#a94f4d)}
+#msg{min-height:20px;font-size:13px;font-weight:750;margin-top:12px;line-height:1.45;color:var(--accent-dark)}
+.log{margin-top:8px;font-size:13px}
+.log div{padding:12px 3px;border-top:1px solid #eee6d9;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.log b.j{color:var(--ok);background:#eaf3eb;padding:5px 10px;border-radius:20px}.log b.n{color:var(--bad);background:#f8eae6;padding:5px 10px;border-radius:20px}
+.log-title{font-size:10px;letter-spacing:.15em;text-transform:uppercase;font-weight:850;color:#a08d70;margin:20px 0 6px}
+.code{font-size:32px;font-weight:900;letter-spacing:.24em;text-align:center;padding:18px 12px;background:linear-gradient(135deg,#fffdf7,#f0e5d0);border:1px solid #e5d6b9;color:#8b693d;border-radius:18px;margin:13px 0;box-shadow:inset 0 1px 0 white,0 8px 20px rgba(130,100,54,.08)}
+.avatar-picker{display:flex;flex-wrap:wrap;gap:9px;margin:9px 0 17px}.avatar-upload{width:43px;height:43px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:25px;font-weight:500;color:#a27c49;background:linear-gradient(145deg,#fffefa,#eee4d3);border:1.5px dashed #c9ad7e;box-shadow:0 4px 11px rgba(104,82,48,.09),inset 0 1px 0 white;overflow:hidden}.avatar-upload.selected{outline:2px solid #b58a54;outline-offset:3px;border-style:solid}.avatar-preview{width:112px;height:112px;margin:12px auto;border-radius:50%;overflow:hidden;border:3px solid #e6d7bd;background:#f7f0e5;box-shadow:0 5px 16px rgba(109,83,43,.13)}.avatar-preview canvas{width:100%;height:100%;display:block}.crop-controls{display:grid;gap:9px;margin:12px 0}.crop-controls label{font-size:11px;color:#8d7b60;font-weight:750}.crop-controls input{padding:0;accent-color:#a77e49;box-shadow:none;border:0;background:transparent}.crop-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.avatar-img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}.turn-avatar{width:27px;height:27px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:7px;border:1.5px solid #e5d6bc;box-shadow:0 2px 6px rgba(80,60,30,.12)}.turn-emoji{display:inline-grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#f3eadb;margin-right:7px;vertical-align:middle;font-size:17px}.avatar-choice{width:43px;height:43px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:22px;background:linear-gradient(145deg,#fffefa,#eee4d3);border:1px solid #e8dcc7;box-shadow:0 4px 11px rgba(104,82,48,.09),inset 0 1px 0 white;transition:transform .2s,box-shadow .2s}.avatar-choice.selected{outline:2px solid #b58a54;outline-offset:3px;transform:translateY(-2px);box-shadow:0 7px 16px rgba(153,115,58,.2)}.player-pair{display:flex;align-items:center;justify-content:center;gap:13px;padding:15px 10px;background:linear-gradient(135deg,#fffefa,#f6f0e5);border:1px solid #ece2d2;border-radius:18px;margin:12px 0}.player-bubble{width:49px;height:49px;flex:0 0 49px;border-radius:50%;display:grid;place-items:center;font-size:25px;background:radial-gradient(circle at 30% 25%,#fff 0%,#f7edda 48%,#e7d5b6 100%);border:1px solid #e6d7bd;box-shadow:0 5px 13px rgba(109,83,43,.13),inset 0 2px 3px rgba(255,255,255,.95);overflow:hidden}.player-mini{min-width:0;text-align:center;font-size:12px;font-weight:800;color:#65543c}.player-mini span{display:block;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}.player-link{color:#b18a52;font-size:17px}.status{font-size:13px;color:#7f7465;padding:13px 14px;background:linear-gradient(135deg,#fffdf8,#f7f2e8);border:1px solid #eee5d5;border-radius:14px;margin:10px 0;line-height:1.5}
+.hint{font-size:12px;color:var(--muted);line-height:1.6}
+.pill{display:inline-block;padding:7px 11px;border-radius:99px;background:linear-gradient(135deg,#f7efdf,#eee2ca);border:1px solid #e9dcc2;color:#8e7044;font-size:10px;font-weight:900;letter-spacing:.09em}
+.dice-stage{text-align:center;padding:22px 12px;margin:13px 0;border-radius:20px;background:radial-gradient(circle at 50% 30%,#fff 0,#f8f2e7 72%);border:1px solid #eee2ce;box-shadow:inset 0 1px 0 white,0 8px 20px rgba(113,89,51,.06)}
+.dice{font-size:62px;display:inline-block;line-height:1.2;filter:drop-shadow(0 9px 9px rgba(119,91,49,.18))}
+.dice.rolling{animation:diceRoll .42s ease-in-out infinite}
+.dice-caption{font-size:12px;font-weight:750;color:var(--muted);margin-top:8px}
+.hint-card{margin:12px 0;padding:13px;border:1px solid #eadfcf;border-radius:17px;background:linear-gradient(135deg,#fffefa,#f7f0e4);box-shadow:0 6px 16px rgba(111,88,52,.045)}.hint-button{width:100%;border-radius:999px!important;background:linear-gradient(135deg,#fffdf8,#f0e5d2);border:1px solid #e4d4b8;color:#8b693d;font-size:13px;padding:12px 15px;box-shadow:0 6px 15px rgba(126,98,53,.1),inset 0 1px 0 #fff}.hint-button span{font-size:17px;margin-right:6px}.hint-count{font-size:11px;color:#9a896f;text-align:center;margin-top:6px}.hint-entry{display:flex;gap:8px;margin-top:9px}.hint-entry input{flex:1}.hint-entry button{white-space:nowrap;padding:12px}.hint-item{padding:10px 12px;border-radius:13px;background:#fffdf8;border:1px solid #eee5d7;margin-top:7px;font-size:13px;line-height:1.45}.hint-item b{color:#987648;display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:3px}.opponent-word{position:relative;margin:12px 0 16px;padding:15px;border-radius:17px;background:linear-gradient(135deg,#fffdf8,#f5eddf);border:1px solid #ece1ce;text-align:center;color:#8f806b;font-size:12px;font-weight:750;box-shadow:inset 0 1px 0 white,0 6px 16px rgba(111,88,52,.045)}
+.opponent-word strong{display:block;font-size:25px;letter-spacing:8px;margin-top:8px;overflow-wrap:anywhere;color:#87643a;text-shadow:0 2px 8px rgba(169,135,81,.13)}
+.admin-spy-btn{margin-top:10px;padding:7px 13px;font-size:11px;border-radius:999px;background:linear-gradient(135deg,#f7efdf,#e9d7b5);border:1px solid #d5ba86;color:#7e5c2e;font-weight:900;letter-spacing:.04em}
+#exitGame{width:100%;margin-top:8px;background:#faf7ef;border-color:#e9e0d1;color:#847661}
+.settings-backdrop{position:fixed;inset:0;z-index:60;background:rgba(48,41,31,.27);backdrop-filter:blur(7px);display:flex;align-items:center;justify-content:center;padding:20px;animation:fadeIn .2s ease}
+#setup{position:relative;z-index:11;width:min(100%,460px);max-height:85vh;overflow:auto;margin:0;background:linear-gradient(145deg,rgba(255,255,251,.98),rgba(248,243,232,.98));box-shadow:0 25px 80px rgba(55,43,25,.22),inset 0 1px 0 white;border-color:#e5dac5;animation:modalIn .28s cubic-bezier(.2,.8,.2,1)}
+#setup h2{display:flex;align-items:center;gap:9px}
+#setup input+input{margin-top:9px!important}
+#setup button{width:100%;margin-top:2px}
+.settings-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.settings-close{width:36px;height:36px;padding:0;border-radius:12px;background:#f5efe3;color:#8d754f}
+@keyframes diceRoll{0%{transform:rotate(0) scale(1)}25%{transform:rotate(90deg) scale(1.13)}50%{transform:rotate(180deg) scale(1)}75%{transform:rotate(270deg) scale(1.13)}100%{transform:rotate(360deg) scale(1)}}
+@keyframes floatGlow{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-22px) scale(1.08)}}
+@keyframes cardIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes modalIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(min-width:520px){.wrap{padding-top:25px}.card{padding:25px 23px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+.countdown[hidden]{display:none}.countdown{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0;padding:13px 15px;border-radius:16px;background:linear-gradient(120deg,#fffaf0,#f1e4ce);border:1px solid #dfc99f;color:#87663b;font-size:13px;font-weight:750;box-shadow:0 6px 16px rgba(111,88,52,.07)}.countdown strong{font-variant-numeric:tabular-nums;font-size:20px;letter-spacing:.04em;color:#79552d}.countdown.urgent{background:linear-gradient(120deg,#fff2ed,#f8ddd2);border-color:#e8b6a8;color:#a04e40}.countdown.urgent strong{color:#a34235;animation:timePulse .8s ease-in-out infinite alternate}@keyframes timePulse{to{transform:scale(1.09)}}
+.answer-celebration{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(45,36,25,.48);backdrop-filter:blur(8px);animation:fadeIn .22s ease}.answer-celebration[hidden]{display:none}.answer-celebration-card{position:relative;width:min(100%,390px);padding:26px 20px 20px;text-align:center;border-radius:28px;border:1px solid #e6d3ad;background:radial-gradient(circle at 50% 0%,#fff 0,#fffaf0 42%,#f2e5ce 100%);box-shadow:0 24px 80px rgba(32,23,12,.28),inset 0 1px 0 white;animation:celebratePop .55s cubic-bezier(.16,1.3,.3,1)}@keyframes celebratePop{0%{opacity:0;transform:translateY(25px) scale(.72)}65%{transform:translateY(-5px) scale(1.035)}100%{opacity:1;transform:translateY(0) scale(1)}}.answer-kicker{font-size:10px;font-weight:950;letter-spacing:.22em;color:#a07b45;margin:4px 0 18px}.answer-sparkles{color:#bd985d;font-size:22px;letter-spacing:8px}.answer-people{display:flex;align-items:center;justify-content:center;gap:13px;margin:8px 0 18px}.answer-person{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;max-width:125px}.answer-avatar{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;overflow:hidden;font-size:36px;background:linear-gradient(145deg,#fff,#eee0c6);border:3px solid #e3cda5;box-shadow:0 7px 20px rgba(116,83,37,.16)}.answer-avatar img{width:100%;height:100%;object-fit:cover}.answer-person b{font-size:13px;color:#57452e;max-width:125px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.answer-person small{font-size:10px;color:#98866b}.answer-arrow{font-size:24px;color:#b38a50;margin-top:-17px}.answer-question{padding:12px 14px;border-radius:15px;background:rgba(255,255,255,.75);border:1px solid #eadcc4;color:#69583e;font-size:14px;line-height:1.45}.answer-result{margin:16px auto 13px;width:116px;padding:12px;border-radius:18px;font-size:27px;font-weight:1000;letter-spacing:.12em;color:white;background:linear-gradient(145deg,#6eaa82,#397654);box-shadow:0 8px 20px rgba(54,116,79,.24);animation:resultPop .6s .18s both cubic-bezier(.2,1.4,.4,1)}.answer-result.no{background:linear-gradient(145deg,#d98d7e,#ad5148);box-shadow:0 8px 20px rgba(173,81,72,.2)}@keyframes resultPop{from{opacity:0;transform:scale(.3) rotate(-8deg)}to{opacity:1;transform:scale(1) rotate(0)}}.answer-celebration-card button{margin-top:15px;min-width:130px;border-radius:999px;background:linear-gradient(135deg,#fff,#eee2cc);color:#85643b;border:1px solid #ddc9a5;padding:11px 20px;font-weight:800}
+
+.account-gate{position:fixed;inset:0;z-index:50;background:rgba(48,41,31,.38);backdrop-filter:blur(9px);display:flex;align-items:center;justify-content:center;padding:18px}
+.account-box{width:min(100%,440px);max-height:90vh;overflow:auto;background:linear-gradient(145deg,#fffefa,#f5efe3);border:1px solid #e6d8bf;border-radius:26px;padding:22px;box-shadow:0 25px 80px #33271933}
+.account-box h2{margin-bottom:6px}.account-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}.account-tabs button.active{background:#eadcc4;border-color:#c6a875;color:#76572f}
+.account-box input{margin:6px 0}.account-note{font-size:12px;line-height:1.55;color:#8d806d;margin:10px 0}
+.rank-backdrop{position:fixed;inset:0;z-index:45;background:rgba(48,41,31,.3);backdrop-filter:blur(7px);display:flex;align-items:center;justify-content:center;padding:18px}
+.rank-box{width:min(100%,440px);max-height:85vh;overflow:auto;background:linear-gradient(145deg,#fffefa,#f6f0e5);border:1px solid #e6d8bf;border-radius:25px;padding:20px;box-shadow:0 25px 80px #33271933}
+.rank-row{display:flex;align-items:center;gap:10px;padding:11px 3px;border-bottom:1px solid #eee6d9}.rank-pos{width:28px;text-align:center;font-weight:900;color:#987748}.rank-avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#f0e6d4;display:grid;place-items:center;font-size:20px;overflow:hidden;flex:0 0 38px}.rank-user{flex:1;min-width:0;font-weight:800}.rank-user small{display:block;color:#9a8b75;font-weight:500;font-size:10px}.rank-wins{font-weight:850;color:#8b693d;white-space:nowrap}
+.rank-row.clickable{cursor:pointer;border-radius:14px;padding:11px 8px;transition:background .18s}
+.rank-row.clickable:hover,.rank-row.clickable:active{background:#f6efe2}
+.prof-head{display:flex;align-items:center;gap:13px;padding:14px;border-radius:18px;background:linear-gradient(135deg,#fffefa,#f6efe2);border:1px solid #e8dcc6;margin-bottom:14px;box-shadow:inset 0 1px 0 #fff}
+.prof-avatar{position:relative;width:64px;height:64px;flex:0 0 64px;border-radius:50%;display:grid;place-items:center;font-size:30px;background:radial-gradient(circle at 30% 25%,#fff 0%,#f7edda 48%,#e7d5b6 100%);border:2px solid #e3cda5;box-shadow:0 6px 15px rgba(109,83,43,.14);overflow:hidden;cursor:pointer}
+.prof-avatar-edit{position:absolute;inset:auto 0 0;background:rgba(51,45,39,.72);color:#fffdf8;font-size:10px;font-weight:800;text-align:center;padding:2px 0;letter-spacing:.04em}
+.prof-info{flex:1;min-width:0}
+.prof-name{font-size:19px;font-weight:860;color:#332c24;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prof-sub{font-size:12px;color:var(--muted);margin-top:2px;font-weight:600}
+.prof-online{padding:5px 11px;border-radius:999px;background:#eaf3eb;border:1px solid #cde2d0;color:var(--ok);font-size:11px;font-weight:850;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.prof-online:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:12px 0 14px}
+.stat-card{text-align:center;padding:16px 8px;border-radius:18px;background:linear-gradient(145deg,#fffefa,#f6efe2);border:1px solid #e7dbc7;box-shadow:0 6px 15px rgba(89,72,43,.045),inset 0 1px 0 #fff}
+.stat-val{font-size:25px;font-weight:900;line-height:1.15;color:var(--ink);font-variant-numeric:tabular-nums}
+.stat-val.win{color:var(--ok)}
+.stat-lbl{font-size:11px;font-weight:750;color:var(--muted);margin-top:5px}
+.admin-badge{padding:3px 9px;border-radius:999px;background:linear-gradient(135deg,#f7efdf,#e9d7b5);border:1px solid #d5ba86;color:#7e5c2e;font-size:10px;font-weight:900;letter-spacing:.08em}
+.ban-btn{padding:8px 11px;font-size:12px;border-radius:12px;font-weight:800;white-space:nowrap}
+.ban-btn.ban{background:#f8eae6;border-color:#e5beb6;color:var(--bad)}
+.ban-btn.unban{background:#eaf3eb;border-color:#bfe0c4;color:var(--ok)}
+.ban-btn.edit{background:#f6efe2;border-color:#dfd0b4;color:#826237}
+.coin-pill{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:999px;background:linear-gradient(135deg,#fff8e6,#f1dfb6);border:1px solid #dfc386;color:#7e5b27;font-size:12px;font-weight:900;box-shadow:0 4px 10px rgba(138,104,45,.12);white-space:nowrap}
+.shop-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}
+.shop-tabs button{padding:10px 6px;font-size:12px;border-radius:13px}
+.shop-tabs button.active{background:#eadcc4;border-color:#c6a875;color:#76572f}
+.shop-item{display:flex;align-items:center;gap:11px;padding:12px;border-radius:16px;background:linear-gradient(135deg,#fffefa,#f7f0e3);border:1px solid #e7dbc6;margin-bottom:9px}
+.shop-icon{width:44px;height:44px;flex:0 0 44px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:#fff;border:1px solid #e7dbc6}
+.shop-info{flex:1;min-width:0}
+.shop-info b{display:block;font-size:14px;color:#3b3226}
+.shop-info small{display:block;font-size:11px;color:var(--muted);line-height:1.4;margin-top:2px}
+.shop-buy{padding:9px 12px;font-size:12px;border-radius:12px;white-space:nowrap;font-weight:850}
+.joker-bar{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 12px}
+.joker-btn{flex:1 1 auto;padding:9px 10px;font-size:12px;border-radius:13px;background:linear-gradient(135deg,#fffdf8,#f3e8d3);border:1px solid #e0cfa8;color:#7d5d33;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.joker-btn span.cnt{background:#8f693c;color:#fff;border-radius:99px;padding:1px 6px;font-size:10px;font-weight:900}
+.frame-gold{box-shadow:0 0 0 3px #d8b162,0 0 14px rgba(216,177,98,.65)!important;border-color:#fff5d6!important}
+.frame-diamond{box-shadow:0 0 0 3px #7ccbe8,0 0 15px rgba(124,203,232,.7)!important;border-color:#e8f9ff!important}
+.frame-fire{box-shadow:0 0 0 3px #e26d48,0 0 15px rgba(226,109,72,.7)!important;border-color:#ffe4d6!important}
+.frame-rose{box-shadow:0 0 0 3px #dc98a6,0 0 14px rgba(220,152,166,.65)!important;border-color:#fff0f3!important}
+.reveal-words-box{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0 16px}
+.reveal-word-card{padding:13px 10px;border-radius:16px;background:linear-gradient(135deg,#fffefa,#f4ead7);border:1px dashed #d3be97;text-align:center}
+.reveal-word-card small{display:block;font-size:10px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:#917b5b;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reveal-word-card strong{display:block;font-size:16px;font-weight:900;color:#7a582e;overflow-wrap:anywhere}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:120;background:#332d27;color:#fffdf8;padding:12px 18px;border-radius:14px;font-size:13px;font-weight:700;box-shadow:0 10px 25px rgba(0,0,0,.22);max-width:90vw;text-align:center;animation:fadeIn .2s ease}
+</style></head>
+<body><main class="wrap">
+<header class="appbar"><div class="brand"><span class="brand-mark">✦</span><span>WORTDUELL</span></div><div style="display:flex;gap:6px;align-items:center"><span class="coin-pill" id="headerCoins" title="Deine Goldmünzen">🪙 100</span><button class="gear" id="adminToggle" hidden aria-label="Admin-Panel öffnen" title="Admin-Panel">🛡️</button><button class="gear" id="shopToggle" aria-label="Item-Shop öffnen" title="Item-Shop">🛍️</button><button class="gear" id="profileToggle" aria-label="Account-Übersicht öffnen" title="Mein Account">👤</button><button class="gear" id="rankToggle" aria-label="Rangliste öffnen" title="Globale Rangliste">🌍</button><button class="gear" id="settingsToggle" aria-label="Einstellungen öffnen" title="Einstellungen">⚙</button></div></header>
+
+<section class="card" id="home"><h1>Wort erraten 🕵️</h1><p class="s">Online-Duell für zwei Spieler. Erstelle einen Teamcode oder tritt einem Raum bei. Jeder spielt auf seinem eigenen Gerät.</p>
+<label class="hint" for="name">Dein Spielername</label><input id="name" maxlength="14" placeholder="Name eingeben" autocomplete="nickname">
+<label class="hint" style="margin-top:16px">Dein Profilbild auswählen</label><div class="avatar-picker" id="avatarPicker" aria-label="Profilbild auswählen"><button type="button" class="avatar-choice selected" data-avatar="🐻" aria-label="Bär">🐻</button><button type="button" class="avatar-choice" data-avatar="🐰" aria-label="Hase">🐰</button><button type="button" class="avatar-choice" data-avatar="🐱" aria-label="Katze">🐱</button><button type="button" class="avatar-choice" data-avatar="🐼" aria-label="Panda">🐼</button><button type="button" class="avatar-choice" data-avatar="🦊" aria-label="Fuchs">🦊</button><button type="button" class="avatar-choice" data-avatar="🐸" aria-label="Frosch">🐸</button><button type="button" class="avatar-choice" data-avatar="🐣" aria-label="Küken">🐣</button><button type="button" class="avatar-choice" data-avatar="🐨" aria-label="Koala">🐨</button><button type="button" class="avatar-choice" data-avatar="🦄" aria-label="Einhorn">🦄</button><button type="button" class="avatar-choice" data-avatar="🐧" aria-label="Pinguin">🐧</button><button type="button" class="avatar-upload" id="uploadAvatar" aria-label="Eigenes Profilbild hochladen">＋</button></div><input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" hidden><div class="card" id="cropPanel" hidden style="padding:16px;margin:0 0 15px;box-shadow:none;background:#fbf8f0"><div class="who" style="text-align:center;margin:2px 0">Profilbild zuschneiden</div><p class="hint" style="text-align:center">Verschiebe den Bildausschnitt und passe den Zoom an. So sieht dein rundes Profilbild später im Spiel aus.</p><div class="avatar-preview"><canvas id="cropCanvas" width="300" height="300"></canvas></div><div class="crop-controls"><label for="cropZoom">Zoom</label><input id="cropZoom" type="range" min="1" max="3" step="0.01" value="1"><label for="cropX">Horizontal verschieben</label><input id="cropX" type="range" min="0" max="100" step="1" value="50"><label for="cropY">Vertikal verschieben</label><input id="cropY" type="range" min="0" max="100" step="1" value="50"></div><div class="crop-actions"><button id="cancelCrop" type="button">Abbrechen</button><button id="saveCrop" type="button" class="pri">Übernehmen</button></div></div>
+<div class="one"><button class="pri" id="create">＋ Teamcode erstellen</button></div><div style="text-align:center;color:var(--mute);font-size:12px;margin:12px">ODER</div>
+<input id="joinCode" maxlength="6" placeholder="6-stelligen Teamcode eingeben" autocapitalize="characters"><div class="one"><button id="join">Team beitreten</button></div><p class="hint" style="margin-top:12px">Beide Spieler benötigen dieselbe veröffentlichte App-Adresse. Der Host wartet, bis der zweite Spieler beigetreten ist.</p></section>
+
+<section class="card" id="lobby" hidden><div class="top"><span>TEAM-LOBBY</span><span id="role" class="pill"></span></div><h2>Dein Teamcode</h2><div class="code" id="roomCode">------</div><div class="two"><button id="copy">Code kopieren</button><button id="leave">Raum verlassen</button></div><div class="player-pair" id="players"><div class="player-mini"><div class="player-bubble" id="hostAvatar">🐻</div><span id="hostPlayerName">Du</span></div><div class="player-link">✦</div><div class="player-mini"><div class="player-bubble" id="guestAvatar">❔</div><span id="guestPlayerName">Wartet …</span></div></div><div class="hint" id="connectionHint" style="text-align:center">Warte auf zweiten Spieler …</div><div class="cat" id="lobbyCat">🎲 Kategorie wird beim Start gewählt</div><p class="s" id="lobbyText">Sobald beide Spieler im Raum sind, kann der Host das Duell starten.</p><button class="pri" id="start" style="width:100%" disabled>Spiel starten</button></section>
+
+<section class="card" id="wordScreen" hidden><div class="top"><span id="wordCategory"></span><span class="pill">GEHEIM</span></div><div class="dice-stage" id="diceStage" hidden><div class="dice rolling" id="categoryDice">🎲</div><div class="dice-caption" id="diceCaption">Die Kategorie wird gewürfelt …</div></div><h2 id="wordHeading">Dein geheimes Wort</h2><p class="s">Jeder Spieler gibt auf seinem eigenen Gerät ein geheimes Wort passend zur Kategorie ein. Das Wort wird nicht an den anderen Spieler übertragen.</p><div class="countdown" id="wordCountdown" hidden><span>⏳</span> Wort auswählen: <strong id="wordTime">01:00</strong></div><input id="word" type="password" maxlength="40" autocomplete="off" placeholder="Geheimes Wort eingeben"><div class="two"><button type="button" class="sec" id="randomWordBtn">🎲 Zufallswort</button><button class="pri" id="submitWord">Wort absenden</button></div><div class="status" id="wordStatus">Noch nicht abgesendet.</div></section>
+
+<section class="card" id="game" hidden><div class="top"><span id="gameCategory"></span><span id="score"></span></div><div class="countdown" id="gameCountdown" hidden><span>⏳</span> Verbleibende Zeit: <strong id="gameTime">00:30</strong></div><div class="status" id="turnStatus"></div><div class="opponent-word" id="opponentWord">Gesuchtes Wort von <span id="opponentWordName">deinem Gegner</span><strong id="opponentWordMask">— — —</strong><button type="button" class="admin-spy-btn" id="adminSpyWordBtn" hidden>👁 Wort spionieren (Admin)</button></div>
+<div class="joker-bar" id="jokerBar" hidden>
+  <button type="button" class="joker-btn" id="useJokerFirst">🔤 1. Buchstabe <span class="cnt" id="cntJokerFirst">0</span></button>
+  <button type="button" class="joker-btn" id="useJokerTime">⏳ +15 Sek. <span class="cnt" id="cntJokerTime">0</span></button>
+  <button type="button" class="joker-btn" id="useJokerHint">💡 +1 Tipp <span class="cnt" id="cntJokerHint">0</span></button>
+</div>
+<div id="askPanel" hidden><div class="who" id="askTitle"></div><input id="question" maxlength="140" placeholder="Eine Ja/Nein-Frage stellen …"><div class="two"><button class="pri" id="sendQuestion">Frage stellen</button><button id="showGuess">Ich will raten</button></div><div id="guessBox" hidden><input id="guess" maxlength="40" placeholder="Dein Tipp für das Wort" style="margin-top:8px"><div class="one"><button class="pri" id="sendGuess">Tipp abgeben</button></div></div></div>
+<div id="answerPanel" hidden><div class="who" id="answerTitle"></div><div class="q" id="incomingQuestion"></div><button id="reveal" style="width:100%">👁 Mein Wort anzeigen</button><div class="secret" id="mySecret" hidden></div><div class="two"><button class="big by" id="yes">Ja</button><button class="big bn" id="no">Nein</button></div><div class="hint">Beantworte die Frage ehrlich anhand deines geheimen Wortes. Ohne KI gibt es keine automatische Kontrolle.</div></div>
+<div class="hint-card" id="hintRequestPanel" hidden><button class="hint-button" id="requestHint"><span>💡</span> Einen Tipp erbitten</button><div class="hint-count" id="hintCount">Noch 3 Tipps in dieser Runde</div></div><div class="hint-card" id="hintWritePanel" hidden><div class="who">💌 Dein Mitspieler bittet um einen Tipp</div><p class="hint">Schreibe einen kleinen Hinweis zu deinem geheimen Wort – verrate es nicht direkt.</p><div class="hint-entry"><input id="hintText" maxlength="100" placeholder="Dein hilfreicher Tipp …"><button class="pri" id="sendHint">Senden</button></div></div><div class="hint-card" id="myHintsPanel" hidden><div class="who" style="margin:2px 0 6px">✨ Deine erhaltenen Tipps</div><div id="myHints"></div></div><div id="guessReceived" hidden><div class="who" id="guessTitle"></div><div class="q" id="incomingGuess"></div><div class="two"><button class="pri" id="guessCorrect">Richtig geraten</button><button id="guessWrong">Leider falsch</button></div></div>
+<div id="msg"></div><div class="log-title" id="logTitle">Deine Fragen</div><div class="log" id="log"></div><div class="one"><button id="exitGame">Raum verlassen</button></div></section>
+
+<!-- Endbildschirm mit Option für Neue Runde ODER Lobby verlassen + Aufrichtigkeitscheck -->
+<section class="card" id="end" hidden>
+  <h1 id="endTitle">🏆</h1>
+  <p class="s" id="endText"></p>
+  <div class="reveal-words-box" id="endWordsReveal" hidden>
+    <div class="reveal-word-card"><small id="endMyWordLabel">Dein Wort</small><strong id="endMyWordVal">—</strong></div>
+    <div class="reveal-word-card"><small id="endPeerWordLabel">Gegners Wort</small><strong id="endPeerWordVal">—</strong></div>
+  </div>
+  <p class="hint" id="endStatHint" style="margin-bottom:14px"></p>
+  <div class="one">
+    <button class="pri" id="newRound" style="width:100%">Neue Runde starten</button>
+    <button class="sec" id="endLeave" style="width:100%">Lobby verlassen</button>
+  </div>
+</section>
+
+<div class="settings-backdrop" id="settingsBackdrop" hidden><section class="card" id="setup" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><div class="settings-head"><h2 id="settingsTitle">⚙️ Online-Verbindung</h2><button class="settings-close" id="settingsClose" aria-label="Schließen">✕</button></div><p class="s">Hier kannst du die Verbindung zu Supabase einrichten oder ändern. Beide Spieler müssen dieselben Projektdaten verwenden.</p><input id="supabaseUrl" placeholder="Supabase Project URL (https://…supabase.co)"><input id="supabaseKey" placeholder="Supabase anon / publishable key" style="margin-top:8px"><div class="one"><button class="pri" id="saveConfig">Verbindung speichern</button></div><p class="hint">Die Werte werden nur lokal in diesem Browser gespeichert. Verwende niemals einen service_role-Schlüssel. Wortduell-Accounts verwenden eine sichere serverseitige Registrierung.</p></section></div>
+<div class="answer-celebration" id="answerCelebration" hidden><div class="answer-celebration-card"><div class="answer-sparkles">✦　✧　✦</div><div class="answer-kicker">ANTWORT ERHALTEN</div><div class="answer-people"><div class="answer-person"><div class="answer-avatar" id="celebrationAskerAvatar">🐻</div><b id="celebrationAsker">Spieler</b><small>hat gefragt</small></div><div class="answer-arrow">➜</div><div class="answer-person"><div class="answer-avatar" id="celebrationAnswererAvatar">🐰</div><b id="celebrationAnswerer">Spieler</b><small>hat geantwortet</small></div></div><div class="answer-question" id="celebrationQuestion"></div><div class="answer-result" id="celebrationResult">JA</div><div class="answer-sparkles">✧　✦　✧</div><button type="button" id="closeCelebration">Weiter</button></div></div>
+
+<div class="account-gate" id="accountGate">
+ <section class="account-box">
+  <div class="brand" style="margin-bottom:12px"><span class="brand-mark">✦</span><span>WORTDUELL / ACCOUNT</span></div>
+  <h2 id="accountTitle">Willkommen zurück!</h2><p class="s" id="accountIntro">Melde dich an oder erstelle deinen kostenlosen Spieleraccount.</p>
+  <div class="account-tabs"><button id="loginTab" class="active" type="button">Anmelden</button><button id="registerTab" type="button">Registrieren</button></div>
+  <label class="hint" for="accountUsername">Spielername</label><input id="accountUsername" maxlength="14" autocomplete="username" placeholder="Dein Spielername">
+  <label class="hint" for="accountPassword" style="margin-top:10px">Passwort</label><input id="accountPassword" type="password" autocomplete="current-password" placeholder="Mindestens 8 Zeichen">
+  <div id="recoveryField" hidden><label class="hint" for="recoveryCode" style="margin-top:10px">Wiederherstellungscode</label><input id="recoveryCode" autocomplete="off" placeholder="Code aus deiner Registrierung"><p class="account-note">Gib deinen persönlichen Code ein, um ein neues Passwort festzulegen.</p><label class="hint" for="newPassword">Neues Passwort</label><input id="newPassword" type="password" placeholder="Neues Passwort (mind. 8 Zeichen)"></div>
+  <div class="one"><button class="pri" id="accountSubmit" type="button">Anmelden</button><button id="showRecovery" type="button">Passwort vergessen?</button></div>
+  <button id="accountSettings" type="button" style="width:100%;margin-top:8px">⚙️ Supabase verbinden</button><p class="account-note" id="accountMessage">Dein Spielername und deine Statistiken werden dauerhaft gespeichert. Bewahre deinen Wiederherstellungscode sicher auf.</p>
+ </section>
+</div>
+<div class="rank-backdrop" id="rankBackdrop" hidden><section class="rank-box"><div class="settings-head"><h2>🌍 Globale Rangliste</h2><button class="settings-close" id="rankClose">✕</button></div><p class="s">Die 10 Spieler mit den meisten Siegen. Tippe auf einen Namen für die Profil-Übersicht.</p><div id="rankList"><p class="hint">Rangliste wird geladen …</p></div><p class="account-note">Deine Siege werden nach jeder beendeten Runde automatisch gezählt.</p></section></div>
+<div class="rank-backdrop" id="publicProfileBackdrop" hidden>
+  <section class="rank-box">
+    <div class="settings-head"><h2>🪪 Spielerprofil</h2><button class="settings-close" id="publicProfileClose" aria-label="Schließen">✕</button></div>
+    <div class="prof-head">
+      <div class="prof-avatar" style="cursor:default"><span id="pubAvatarFace">🐻</span></div>
+      <div class="prof-info">
+        <div class="prof-name" id="pubName">Spielername</div>
+        <div class="prof-sub" id="pubRankTitle">Wortduell-Mitglied</div>
+      </div>
+      <span class="pill" id="pubRankPos">#1</span>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-val win" id="pubStatWins">0</div><div class="stat-lbl">Siege</div></div>
+      <div class="stat-card"><div class="stat-val" id="pubStatLosses">0</div><div class="stat-lbl">Niederlagen</div></div>
+      <div class="stat-card"><div class="stat-val" id="pubStatGames">0</div><div class="stat-lbl">Spiele</div></div>
+    </div>
+    <p class="account-note" id="pubWinRate" style="text-align:center;font-weight:700;color:#8b693d">Siegquote: 0 %</p>
+  </section>
+</div>
+<div class="rank-backdrop" id="profileBackdrop" hidden>
+  <section class="rank-box">
+    <div class="settings-head"><h2>👤 Mein Account</h2><button class="settings-close" id="profileClose" aria-label="Schließen">✕</button></div>
+    <div class="prof-head">
+      <div class="prof-avatar" id="profAvatar" title="Profilbild ändern"><span id="profAvatarFace">🐻</span><span class="prof-avatar-edit">Ändern</span></div>
+      <div class="prof-info">
+        <div class="prof-name" id="profName">Spielername</div>
+        <div class="prof-sub" id="profRankTitle">Wortduell-Mitglied</div>
+      </div>
+      <span class="prof-online">Online</span>
+    </div>
+    <div class="one" style="margin:0 0 12px">
+      <button type="button" id="profChangeAvatarBtn" style="padding:11px;font-size:13px">📷 Eigenes Profilbild fest speichern</button>
+    </div>
+    <div class="card" id="profCropPanel" hidden style="padding:14px;margin:0 0 14px;box-shadow:none;background:#fbf8f0">
+      <div class="who" style="text-align:center;margin:2px 0;font-size:14px">Festes Profilbild zuschneiden</div>
+      <div class="avatar-preview" style="width:96px;height:96px"><canvas id="profCropCanvas" width="300" height="300"></canvas></div>
+      <div class="crop-controls">
+        <label for="profCropZoom">Zoom</label><input id="profCropZoom" type="range" min="1" max="3" step="0.01" value="1">
+        <label for="profCropX">Horizontal</label><input id="profCropX" type="range" min="0" max="100" step="1" value="50">
+        <label for="profCropY">Vertikal</label><input id="profCropY" type="range" min="0" max="100" step="1" value="50">
+      </div>
+      <div class="crop-actions">
+        <button id="profCancelCrop" type="button" style="padding:10px;font-size:13px">Abbrechen</button>
+        <button id="profSaveCrop" type="button" class="pri" style="padding:10px;font-size:13px">Dauerhaft speichern</button>
+      </div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-val win" id="statWins">0</div><div class="stat-lbl">Siege</div></div>
+      <div class="stat-card"><div class="stat-val" id="statLosses">0</div><div class="stat-lbl">Niederlagen</div></div>
+      <div class="stat-card"><div class="stat-val" id="statGames">0</div><div class="stat-lbl">Spiele</div></div>
+    </div>
+    <p class="account-note" id="profWinRate" style="text-align:center;font-weight:700;color:#8b693d">Siegquote: 0 %</p>
+    <div id="profSqlWrap" hidden style="margin-top:8px"></div>
+    <div class="one" style="margin-top:14px">
+      <button class="sec" id="logoutBtn" type="button">Abmelden / Account wechseln</button>
+    </div>
+  </section>
+</div>
+<div class="rank-backdrop" id="adminBackdrop" hidden>
+  <section class="rank-box">
+    <div class="settings-head">
+      <div style="display:flex;align-items:center;gap:8px"><h2>🛡️ Admin-Panel</h2><span class="admin-badge">FEZAN</span></div>
+      <button class="settings-close" id="adminClose" aria-label="Schließen">✕</button>
+    </div>
+    <p class="s" style="margin-bottom:12px">Verwalte Accounts, bearbeite Spieler-Stats & Münzen oder sperre Spieler.</p>
+    <div class="card" id="adminEditPanel" hidden style="padding:14px;margin:0 0 12px;box-shadow:none;background:#fbf8f0">
+      <div class="who" style="margin:0 0 8px;font-size:14px">✏️ Stats & Münzen: <span id="adminEditName" style="color:var(--accent-dark)"></span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-top:6px">
+        <div><label class="hint" for="adminEditWins">Siege</label><input id="adminEditWins" type="number" min="0" max="99999" style="padding:9px"></div>
+        <div><label class="hint" for="adminEditLosses">Niederl.</label><input id="adminEditLosses" type="number" min="0" max="99999" style="padding:9px"></div>
+        <div><label class="hint" for="adminEditCoins">Münzen 🪙</label><input id="adminEditCoins" type="number" min="0" max="999999" style="padding:9px"></div>
+      </div>
+      <div class="two">
+        <button type="button" id="adminEditCancel" style="padding:10px;font-size:13px">Abbrechen</button>
+        <button type="button" class="pri" id="adminEditSave" style="padding:10px;font-size:13px">Speichern</button>
+      </div>
+    </div>
+    <input id="adminSearch" placeholder="Spielername suchen …" style="margin-bottom:10px;padding:11px 13px;font-size:14px">
+    <div id="adminUserList"><p class="hint">Spielerliste wird geladen …</p></div>
+  </section>
+</div>
+<div class="rank-backdrop" id="shopBackdrop" hidden>
+  <section class="rank-box">
+    <div class="settings-head">
+      <div style="display:flex;align-items:center;gap:8px"><h2>🛍️ Item-Shop</h2><span class="coin-pill" id="shopCoins">🪙 100</span></div>
+      <button class="settings-close" id="shopClose" aria-label="Schließen">✕</button>
+    </div>
+    <p class="s" style="margin-bottom:8px">Kaufe taktische Joker für deine Duelle, glänzende Profilrahmen oder exklusive Titel. Du verdienst +50 🪙 pro Sieg und +15 🪙 pro Spiel!</p>
+    <div class="shop-tabs">
+      <button type="button" id="shopTabJokers" class="active">🃏 Joker</button>
+      <button type="button" id="shopTabFrames">🖼️ Rahmen</button>
+      <button type="button" id="shopTabTitles">🏷️ Titel</button>
+    </div>
+    <div id="shopList"></div>
+  </section>
+</div>
+<input id="profAvatarFile" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" hidden>
+<div class="account-gate" id="recoveryDisplay" hidden><section class="account-box"><h2>🔐 Dein Wiederherstellungscode</h2><p class="s">Dieser Code wird nur jetzt vollständig angezeigt. Bewahre ihn sicher auf – ohne ihn kann dein Passwort nicht über diese Funktion zurückgesetzt werden.</p><div class="code" id="recoveryDisplayCode" style="font-size:20px;letter-spacing:.08em;overflow-wrap:anywhere"></div><button class="pri" id="copyRecovery" type="button" style="width:100%">Code kopieren</button><button id="confirmRecoverySaved" type="button" style="width:100%;margin-top:9px">Ich habe den Code sicher gespeichert</button></section></div>
+<div id="toast" class="toast" hidden></div>
+
+</main>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+const CATS=[["🐾","Tiere"],["🍎","Obst & Gemüse"],["🍕","Essen & Trinken"],["🌍","Länder"],["🏙️","Städte & Orte"],["👷","Berufe"],["⚽","Sportarten & Sport"],["🎸","Musikinstrumente"],["🚗","Fahrzeuge"],["🏠","Gegenstände im Haushalt"],["👕","Kleidung"],["🎬","Filme & Serien"],["🎮","Videospiele"],["🌳","Pflanzen & Natur"],["🧍","Berühmte Personen"],["🔨","Werkzeuge"],["🏷️","Marken & Firmen"],["📱","Alles Technische"],["🖐️","Alles, was man anfassen kann"],["🧠","ALLES! Jedes Wort ist erlaubt"]];
+const RANDOM_WORDS={
+  "Tiere":["Elefant","Pinguin","Chamäleon","Flamingo","Koala","Schneeleopard","Seepferdchen","Faultier","Delfin","Eisbär","Waschbär","Kolibri","Schildkröte","Känguru"],
+  "Obst & Gemüse":["Ananas","Avocado","Granatapfel","Brokkoli","Artischocke","Maracuja","Aubergine","Drachenfrucht","Spargel","Himbeere","Zucchini","Mango","Papaya"],
+  "Essen & Trinken":["Lasagne","Sushi","Croissant","Kaiserschmarrn","Tiramisu","Guacamole","Brezel","Cappuccino","Pfannkuchen","Falafel","Currywurst","Matcha","Fondue"],
+  "Länder":["Japan","Island","Brasilien","Norwegen","Neuseeland","Kanada","Schweiz","Marokko","Argentinien","Südkorea","Griechenland","Portugal","Thailand"],
+  "Städte & Orte":["Tokio","Venedig","Reykjavik","Barcelona","New York","Zürich","Kyoto","Kopenhagen","Lissabon","Istanbul","Amsterdam","Sydney","Prag"],
+  "Berufe":["Architekt","Astronaut","Feuerwehrmann","Chirurg","Pilot","Goldschmied","Konditor","Detektiv","Fotograf","Tierarzt","Meeresbiologe","Sommelier"],
+  "Sportarten & Sport":["Eiskunstlauf","Fechten","Bogenschießen","Surfen","Badminton","Volleyball","Klettern","Rudern","Snowboarden","Tischtennis","Formel 1","Turnen"],
+  "Musikinstrumente":["Saxophon","Harfe","Akkordeon","Kontrabass","Xylophon","Dudelsack","Cello","Querflöte","Ukulele","Schlagzeug","Klarinette","Klavier"],
+  "Fahrzeuge":["Hubschrauber","Segelboot","U-Boot","Wohnmobil","Heißluftballon","Gabelstapler","Straßenbahn","Motorrad","Katamaran","Schneemobil","Eisbrecher"],
+  "Gegenstände im Haushalt":["Staubsauger","Korkenzieher","Wasserkocher","Toaster","Wäscheklammer","Kerzenständer","Bügeleisen","Kaffeemühle","Schneebesen","Sanduhr"],
+  "Kleidung":["Trenchcoat","Latzhose","Bademantel","Fliege","Rollkragenpullover","Sombrero","Kimono","Skibrille","Hosenträger","Regenmantel","Mokassins"],
+  "Filme & Serien":["Inception","Stranger Things","Der König der Löwen","Interstellar","Breaking Bad","Harry Potter","Zurück in die Zukunft","Ratatouille","Sherlock"],
+  "Videospiele":["Minecraft","Zelda","Mario Kart","The Witcher","Tetris","Animal Crossing","Cyberpunk","Rocket League","Portal","Overwatch","Elden Ring"],
+  "Pflanzen & Natur":["Sonnenblume","Mammutbaum","Kaktus","Wasserfall","Bambus","Lavendel","Korallenriff","Gletscher","Orchidee","Nordlichter","Efeu"],
+  "Berühmte Personen":["Albert Einstein","Leonardo da Vinci","Marie Curie","Kleopatra","Mozart","Nikola Tesla","Frida Kahlo","Charlie Chaplin","Beethoven"],
+  "Werkzeuge":["Akkuschrauber","Wasserwaage","Rohrzange","Lötkolben","Kettensäge","Stechbeitel","Schraubstock","Schleifmaschine","Zollstock","Amboss"],
+  "Marken & Firmen":["Porsche","Nintendo","Lego","Rolex","Ikea","Adidas","Ferrari","Apple","Sony","Dyson","Haribo","Tesla"],
+  "Alles Technische":["Drohne","3D-Drucker","Beamer","Smartwatch","VR-Brille","Mikrochip","Roboterstaubsauger","E-Reader","Laserpointer","Synthesizer"],
+  "Alles, was man anfassen kann":["Schneekugel","Kompass","Zauberwürfel","Bernstein","Hängematte","Schachbrett","Teleskop","Klavierflügel","Laterne","Kristallglas"],
+  "ALLES! Jedes Wort ist erlaubt":["Polarlicht","Zeitreise","Schlaraffenland","Leuchtturm","Schatzkarte","Labyrinth","Sternschnuppe","Fata Morgana","Karussell"]
+};
+let client=null,channel=null,room='',playerId=null,name='',avatar=localStorage.getItem('wordduel_avatar')||'🐻',peerAvatar='❔',isHost=false,peerId=null,peerName='',secretWord='',peerSecretWord='',adminSpyRevealed=false,state=null,busy=false,presenceCount=0,isAdmin=false,adminUsersCache=[],editingAdminUser=null;
+let lastShownAnswerId=null, timerInterval=null, celebrationTimer=null, accountMode='login', currentRecoveryCode='', toastTimer=null, lastRenderedTimer='';
+const submittedMatches=new Set();
+
+/* --- SHOP & INVENTAR ZUSTAND --- */
+const SHOP_CATALOG={
+  jokers:[
+    {id:'joker_first',icon:'🔤',name:'Anfangsbuchstaben-Lupe',desc:'Deckt im Duell einmalig den 1. Buchstaben vom Wort des Gegners auf.',price:60},
+    {id:'joker_time',icon:'⏳',name:'Zeit-Boost (+15 Sek.)',desc:'Schenkt dir in einem knappen Zug sofort +15 Sekunden extra Bedenkzeit.',price:45},
+    {id:'joker_hint',icon:'💡',name:'Extra-Tipp-Ticket',desc:'Schaltet einen 4. Tipp frei, wenn deine regulären Tipps verbraucht sind.',price:50}
+  ],
+  frames:[
+    {id:'frame-gold',icon:'✨',name:'Gold-Glanz Rahmen',desc:'Ein edler goldener Lichtkranz um dein rundes Profilbild.',price:120},
+    {id:'frame-rose',icon:'🌸',name:'Roségold-Kranz',desc:'Zarter Roségold-Schimmer für dein Profilbild.',price:180},
+    {id:'frame-diamond',icon:'💎',name:'Diamant-Kristall',desc:'Eisblauer Diamant-Glanz in Lobby, Profil und Rangliste.',price:250},
+    {id:'frame-fire',icon:'🔥',name:'Feuer-Aura',desc:'Glühender Flammenring um dein Profilbild.',price:300}
+  ],
+  titles:[
+    {id:'✨ Wortmagier',icon:'🪄',name:'Titel: ✨ Wortmagier',desc:'Wird stolz unter deinem Spielernamen angezeigt.',price:80},
+    {id:'🦊 Schlaufuchs',icon:'🦊',name:'Titel: 🦊 Schlaufuchs',desc:'Zeigt allen, wie clever du um die Ecke denkst.',price:100},
+    {id:'💎 VIP-Spieler',icon:'💎',name:'Titel: 💎 VIP-Spieler',desc:'Exklusiver VIP-Status in deinem Profil.',price:200},
+    {id:'👑 König der Worte',icon:'👑',name:'Titel: 👑 König der Worte',desc:'Der prestigeträchtigste Titel im gesamten Wortduell.',price:350}
+  ]
+};
+let shopTab='jokers';
+let myInv={coins:100,jokers:{joker_first:1,joker_time:1,joker_hint:0},ownedFrames:[],equippedFrame:'',ownedTitles:[],equippedTitle:''};
+
+function mergeInventory(base, incoming){
+  if(!incoming || typeof incoming !== 'object') return base;
+  const incJokers = incoming.jokers && typeof incoming.jokers === 'object' ? incoming.jokers : {};
+  const mergedFrames = Array.from(new Set([...(base.ownedFrames||[]), ...(Array.isArray(incoming.ownedFrames)?incoming.ownedFrames:[])]));
+  const mergedTitles = Array.from(new Set([...(base.ownedTitles||[]), ...(Array.isArray(incoming.ownedTitles)?incoming.ownedTitles:[])]));
+  return {
+    coins: typeof incoming.coins === 'number' ? incoming.coins : base.coins,
+    jokers: {
+      joker_first: Math.max(Number(base.jokers?.joker_first)||0, Number(incJokers.joker_first)||0),
+      joker_time: Math.max(Number(base.jokers?.joker_time)||0, Number(incJokers.joker_time)||0),
+      joker_hint: Math.max(Number(base.jokers?.joker_hint)||0, Number(incJokers.joker_hint)||0)
+    },
+    ownedFrames: mergedFrames,
+    equippedFrame: incoming.equippedFrame !== undefined ? incoming.equippedFrame : base.equippedFrame,
+    ownedTitles: mergedTitles,
+    equippedTitle: incoming.equippedTitle !== undefined ? incoming.equippedTitle : base.equippedTitle
+  };
+}
+
+function loadLocalInv(){
+  try{
+    const raw=localStorage.getItem('wordduel_inv_'+(playerId||'guest'));
+    if(raw){
+      const p=JSON.parse(raw);
+      myInv=mergeInventory(myInv, p);
+    }
+  }catch(_){}
+  updateCoinsUI();
+}
+
+async function saveInv(syncRoomPresence=false){
+  try{localStorage.setItem('wordduel_inv_'+(playerId||'guest'),JSON.stringify(myInv));}catch(_){}
+  updateCoinsUI();
+  if(syncRoomPresence) refreshPresence();
+  if(client&&playerId){
+    try{
+      await client.from('profiles').update({
+        coins:myInv.coins,
+        inventory:myInv,
+        equipped_frame:myInv.equippedFrame||'',
+        equipped_title:myInv.equippedTitle||''
+      }).eq('id',playerId);
+    }catch(_){}
+  }
+}
+
+function updateCoinsUI(){
+  const c=Math.max(0,Number(myInv.coins)||0);
+  if($('headerCoins'))$('headerCoins').textContent='🪙 '+c;
+  if($('shopCoins'))$('shopCoins').textContent='🪙 '+c;
+  if($('cntJokerFirst'))$('cntJokerFirst').textContent=myInv.jokers?.joker_first||0;
+  if($('cntJokerTime'))$('cntJokerTime').textContent=myInv.jokers?.joker_time||0;
+  if($('cntJokerHint'))$('cntJokerHint').textContent=myInv.jokers?.joker_hint||0;
+}
+
+function applyFrameClass(el,frameId){
+  if(!el)return;
+  el.classList.remove('frame-gold','frame-diamond','frame-fire','frame-rose');
+  if(frameId)el.classList.add(frameId);
+}
+
+function notifyToast(text){
+  const el=$('toast');
+  if(!el)return;
+  el.textContent=text;
+  el.hidden=false;
+  if(toastTimer)clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{el.hidden=true;},3500);
+}
+
+function getRankTitle(wins){
+  if(wins>=50) return '👑 Wortduell-Legende';
+  if(wins>=25) return '💎 Meisterrater';
+  if(wins>=10) return '🕵️ Wortdetektiv';
+  if(wins>=3) return '✨ Fortgeschrittener';
+  return 'Wortduell-Mitglied';
+}
+
+function armTimer(seconds,who){if(!state)return;state.deadline=Date.now()+seconds*1000;state.timerFor=who||state.turn||null;}
+function otherPlayer(id){return state?.players?.find(x=>x.id!==id)?.id||null;}
+
+function updateCountdown(){
+  if(!state)return;
+  const wordMode=state.phase==='words';
+  const box=$(wordMode?'wordCountdown':'gameCountdown');
+  if(!box)return;
+  const active=wordMode||state.phase==='game'||!!state.pending||!!state.pendingHint;
+  const shouldHide=!active||!state.deadline;
+  if(box.hidden!==shouldHide) box.hidden=shouldHide;
+  if(shouldHide)return;
+  const left=Math.max(0,Math.ceil((state.deadline-Date.now())/1000));
+  const mm=String(Math.floor(left/60)).padStart(2,'0'),ss=String(left%60).padStart(2,'0');
+  const formatted=mm+':'+ss;
+  if(lastRenderedTimer!==formatted){
+    lastRenderedTimer=formatted;
+    const el=$(wordMode?'wordTime':'gameTime');
+    if(el)el.textContent=formatted;
+    box.classList.toggle('urgent',left<=10);
+  }
+}
+
+function startHostTimer(){if(timerInterval)clearInterval(timerInterval);timerInterval=setInterval(()=>{if(!isHost||!state||!state.deadline||Date.now()<state.deadline)return;expireTurn();},350);}
+
+function expireTurn(){
+  if(!isHost||!state||!state.deadline||Date.now()<state.deadline)return;
+  state.deadline=null;
+  if(state.phase==='words'){
+    const ready=Object.keys(state.ready||{}).filter(id=>state.ready[id]);
+    state.phase='end';
+    state.winner=ready.length===1?ready[0]:null;
+    state.timeoutKind='word';
+    state.notice='';
+    broadcastState();
+    renderState();
+    return;
+  }
+  if(state.phase!=='game')return;
+  let skipped=null,next=null;
+  if(state.pending){
+    skipped=state.timerFor||otherPlayer(state.pending.from);
+    next=state.pending.from;
+    state.pending=null;
+    state.phase='game';
+    state.notice='⌛ Die Zeit ist abgelaufen. '+playerName(next)+' ist wieder dran.';
+  }else if(state.pendingHint){
+    skipped=state.timerFor||otherPlayer(state.pendingHint.from);
+    next=state.pendingHint.from;
+    state.pendingHint=null;
+    state.notice='⌛ Der Tipp kam nicht rechtzeitig. '+playerName(next)+' ist wieder dran.';
+  }else{
+    skipped=state.turn;
+    next=otherPlayer(skipped);
+    state.notice='⌛ Die Zeit ist abgelaufen. '+playerName(next)+' ist jetzt dran.';
+  }
+  state.turn=next;
+  armTimer(30,next);
+  broadcastState();
+  renderState();
+}
+
+function showAnswerCelebration(a){const overlay=$('answerCelebration');if(!overlay||!a)return;function face(id,el){const pl=state?.players?.find(x=>x.id===id);const val=pl?.avatar||(id===playerId?avatar:peerAvatar)||'❔';el.innerHTML='';if(typeof val==='string'&&val.startsWith('data:image/')){const im=document.createElement('img');im.src=val;im.alt='';el.append(im)}else el.textContent=val;}face(a.asker,$('celebrationAskerAvatar'));face(a.answerer,$('celebrationAnswererAvatar'));$('celebrationAsker').textContent=playerName(a.asker);$('celebrationAnswerer').textContent=playerName(a.answerer);$('celebrationQuestion').textContent='„'+a.question+'“';$('celebrationResult').textContent=a.answer==='ja'?'JA!':'NEIN!';$('celebrationResult').classList.toggle('no',a.answer!=='ja');overlay.hidden=false;if(celebrationTimer)clearTimeout(celebrationTimer);celebrationTimer=setTimeout(()=>overlay.hidden=true,3200);}
+$('closeCelebration').onclick=()=>{$('answerCelebration').hidden=true;if(celebrationTimer)clearTimeout(celebrationTimer)};
+const cfg=()=>({url:localStorage.getItem('wordduel_url')||'',key:localStorage.getItem('wordduel_key')||''});
+function show(id){['home','lobby','wordScreen','game','end'].forEach(x=>$(x).hidden=x!==id)}
+function openSettings(){const c=cfg();$('supabaseUrl').value=c.url;$('supabaseKey').value=c.key;$('settingsBackdrop').hidden=false}
+function closeSettings(){$('settingsBackdrop').hidden=true}
+function setMsg(t,bad=false){$('msg').textContent=t;$('msg').style.color=bad?'var(--bad)':''}
+function catText(c){return c?c[0]+' '+c[1]:'🎲'}
+function paintAvatar(el,value,frameId=''){
+  el.innerHTML='';
+  applyFrameClass(el,frameId);
+  if(typeof value==='string'&&value.startsWith('data:image/')){
+    const img=document.createElement('img');img.className='avatar-img';img.alt='Profilbild';img.src=value;el.append(img);
+  }else{el.textContent=value||'❔'}
+}
+async function refreshPresence(){
+  if(channel&&room){try{await channel.track({id:playerId,name,avatar,frame:myInv.equippedFrame||'',title:myInv.equippedTitle||'',role:isHost?'host':'guest',joined:Date.now()})}catch(e){}}
+}
+function randomCode(){const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=chars[Math.floor(Math.random()*chars.length)];return s}
+function say(t){$('lobbyText').textContent=t}
+
+async function setupClient(){
+  const c=cfg();
+  if(!c.url||!c.key){openSettings();throw Error('Bitte zuerst die Supabase-Projektdaten über das Zahnrad eintragen.');}
+  if(!window.supabase)throw Error('Supabase-Bibliothek konnte nicht geladen werden.');
+  if(!client)client=window.supabase.createClient(c.url,c.key,{realtime:{params:{eventsPerSecond:10}}});
+  const {data:{session},error:sessionError}=await client.auth.getSession();
+  if(sessionError)throw sessionError;
+  if(!session)throw Error('Bitte melde dich zuerst mit deinem Wortduell-Account an.');
+  playerId=session.user.id;
+  if(!name) await loadMyProfile();
+}
+
+const usernameEmail=u=>String(u||'').trim().toLowerCase()+'@accounts.wordduel.invalid';
+function validUsername(u){return /^[a-zA-Z0-9_]{3,14}$/.test(u)}
+async function invokeAccount(fn,body){const c=cfg();if(!c.url||!c.key)throw Error('Bitte zuerst Supabase im Zahnrad verbinden.');const temp=window.supabase.createClient(c.url,c.key);const {data,error}=await temp.functions.invoke(fn,{body});if(error){let msg=error.message||'Unbekannter Fehler';try{const r=error.context;if(r&&typeof r.text==='function'){const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(_){}msg='['+r.status+'] '+((j&&(j.error||j.message||j.msg))||t||msg)}}catch(_){}throw Error(msg)} if(data?.error)throw Error(data.error);return data}
+
+async function forceLogoutBanned(){
+  await cleanup(true);
+  try{if(client)await client.auth.signOut();}catch(e){}
+  playerId=null;name='';isAdmin=false;
+  if($('adminToggle')) $('adminToggle').hidden=true;
+  if($('profileBackdrop')) $('profileBackdrop').hidden=true;
+  if($('adminBackdrop')) $('adminBackdrop').hidden=true;
+  $('accountPassword').value='';
+  $('accountGate').hidden=false;
+  setAccountMode('login');
+  accountMessage('🚫 Dein Account wurde von einem Administrator gesperrt.',true);
+}
+
+async function loadMyProfile(){
+  let prof=null;
+  const fullRes=await client.from('profiles').select('username,avatar,is_admin,is_banned,coins,inventory,equipped_frame,equipped_title').eq('id',playerId).single();
+  if(!fullRes.error && fullRes.data){
+    prof=fullRes.data;
+  }else{
+    const midRes=await client.from('profiles').select('username,avatar,is_admin,is_banned').eq('id',playerId).single();
+    if(!midRes.error && midRes.data){
+      prof=midRes.data;
+    }else{
+      const baseRes=await client.from('profiles').select('username,avatar').eq('id',playerId).single();
+      if(baseRes.error)throw Error('Spielerprofil konnte nicht geladen werden: '+baseRes.error.message);
+      prof=baseRes.data;
+    }
+  }
+  if(prof.is_banned){
+    await forceLogoutBanned();
+    throw Error('🚫 Dein Account wurde von einem Administrator gesperrt.');
+  }
+  name=prof.username;
+  isAdmin=Boolean(prof.is_admin) || String(name||'').trim().toLowerCase()==='fezan';
+  if($('adminToggle')) $('adminToggle').hidden=!isAdmin;
+  loadLocalInv();
+  if(prof.inventory && typeof prof.inventory==='object'){
+    myInv=mergeInventory(myInv, prof.inventory);
+  }
+  if(typeof prof.coins==='number') myInv.coins=prof.coins;
+  if(prof.equipped_frame) myInv.equippedFrame=prof.equipped_frame;
+  if(prof.equipped_title) myInv.equippedTitle=prof.equipped_title;
+  try{localStorage.setItem('wordduel_inv_'+(playerId||'guest'),JSON.stringify(myInv));}catch(_){}
+  updateCoinsUI();
+  avatar=prof.avatar||localStorage.getItem('wordduel_avatar')||'🐻';
+  localStorage.setItem('wordduel_avatar',avatar);
+  $('name').value=name;
+  syncAvatarPickerSelection();
+}
+
+function syncAvatarPickerSelection(){
+  document.querySelectorAll('.avatar-choice').forEach(x=>x.classList.toggle('selected',x.dataset.avatar===avatar));
+  if(avatar&&avatar.startsWith('data:image/')){
+    document.querySelectorAll('.avatar-choice').forEach(x=>x.classList.remove('selected'));
+    $('uploadAvatar').classList.add('selected');
+  }else{
+    $('uploadAvatar').classList.remove('selected');
+  }
+}
+
+function setAccountMode(m){accountMode=m;$('loginTab').classList.toggle('active',m==='login');$('registerTab').classList.toggle('active',m==='register');$('recoveryField').hidden=m!=='recover';$('accountTitle').textContent=m==='register'?'Account erstellen':m==='recover'?'Passwort zurücksetzen':'Willkommen zurück!';$('accountIntro').textContent=m==='register'?'Wähle einen einmaligen Spielernamen (3–14 Zeichen: Buchstaben, Zahlen, _) und ein sicheres Passwort.':m==='recover'?'Nutze deinen Wiederherstellungscode, um dein Passwort zu erneuern.':'Melde dich mit deinem Spielernamen und Passwort an.';$('accountSubmit').textContent=m==='register'?'Account registrieren':m==='recover'?'Neues Passwort speichern':'Anmelden';$('accountPassword').autocomplete=m==='register'?'new-password':'current-password'}
+function accountMessage(t,bad=false){$('accountMessage').textContent=t;$('accountMessage').style.color=bad?'var(--bad)':''}
+
+async function ensureAuth(){
+  const c=cfg();
+  if(!c.url||!c.key){
+    $('accountGate').hidden=false;
+    accountMessage('Bitte zuerst Supabase über ⚙️ verbinden.',true);
+    return;
+  }
+  if(!client)client=window.supabase.createClient(c.url,c.key,{realtime:{params:{eventsPerSecond:10}}});
+  const {data:{session}}=await client.auth.getSession();
+  if(!session){
+    $('accountGate').hidden=false;
+    return;
+  }
+  playerId=session.user.id;
+  try{
+    await loadMyProfile();
+    $('accountGate').hidden=true;
+    refreshLeaderboard();
+  }catch(e){
+    $('accountGate').hidden=false;
+    accountMessage(e.message,true);
+  }
+}
+
+async function handleAccountSubmit(){
+  const u=$('accountUsername').value.trim();
+  const pw=$('accountPassword').value;
+  if(!validUsername(u)){accountMessage('Bitte gib einen gültigen Spielernamen ein (3–14 Zeichen: A–Z, 0–9 oder _).',true);return;}
+  if(accountMode!=='recover'&&pw.length<8){accountMessage('Das Passwort muss mindestens 8 Zeichen lang sein.',true);return;}
+  $('accountSubmit').disabled=true;
+  try{
+    const c=cfg();
+    if(!c.url||!c.key){openSettings();throw Error('Bitte zuerst Supabase verbinden.');}
+    if(!client)client=window.supabase.createClient(c.url,c.key,{realtime:{params:{eventsPerSecond:10}}});
+    if(accountMode==='register'){
+      const res=await invokeAccount('register-player',{username:u,password:pw,avatar});
+      const {error}=await client.auth.signInWithPassword({email:usernameEmail(u),password:pw});
+      if(error)throw error;
+      await ensureAuth();
+      currentRecoveryCode=res.recoveryCode||'';
+      $('recoveryDisplayCode').textContent=currentRecoveryCode;
+      $('recoveryDisplay').hidden=false;
+    }else if(accountMode==='recover'){
+      const npw=$('newPassword').value;
+      if(npw.length<8)throw Error('Das neue Passwort muss mindestens 8 Zeichen lang sein.');
+      await invokeAccount('recover-player',{username:u,recoveryCode:$('recoveryCode').value.trim(),newPassword:npw});
+      accountMessage('Passwort wurde geändert. Du kannst dich jetzt anmelden.');
+      setAccountMode('login');
+      $('accountPassword').value=npw;
+    }else{
+      const {error}=await client.auth.signInWithPassword({email:usernameEmail(u),password:pw});
+      if(error)throw Error('Anmeldung fehlgeschlagen: '+error.message);
+      await ensureAuth();
+    }
+  }catch(e){
+    accountMessage(e.message||'Fehler beim Anmelden.',true);
+  }finally{
+    $('accountSubmit').disabled=false;
+  }
+}
+
+async function refreshLeaderboard(){
+  const list=$('rankList');
+  if(!list)return;
+  list.innerHTML='<p class="hint">Rangliste wird geladen …</p>';
+  try{
+    const c=cfg();
+    if(!c.url||!c.key){list.innerHTML='<p class="hint">Supabase noch nicht verbunden.</p>';return;}
+    if(!client)client=window.supabase.createClient(c.url,c.key,{realtime:{params:{eventsPerSecond:10}}});
+    let {data,error}=await client.rpc('get_wordduel_leaderboard');
+    if(error){
+      const fb=await client.from('profiles').select('username,avatar,wins,losses').order('wins',{ascending:false}).limit(10);
+      if(fb.error)throw fb.error;
+      data=fb.data;
+    }
+    const rows=Array.isArray(data)?data:[];
+    if(!rows.length){list.innerHTML='<p class="hint">Noch keine Siege eingetragen. Spiele die erste Runde!</p>';return;}
+    list.innerHTML='';
+    rows.slice(0,10).forEach((p,i)=>{
+      const row=document.createElement('div');
+      row.className='rank-row clickable';
+      row.title='Profil von '+(p.username||'Spieler')+' ansehen';
+      const pos=document.createElement('div');
+      pos.className='rank-pos';
+      pos.textContent=['🥇','🥈','🥉'][i]||String(i+1);
+
+      const face=document.createElement('div');
+      face.className='rank-avatar';
+      applyFrameClass(face,p.equipped_frame||'');
+      if(p.avatar&&String(p.avatar).startsWith('data:image/')){
+        const im=document.createElement('img');
+        im.src=p.avatar;
+        im.className='avatar-img';
+        im.alt='';
+        face.append(im);
+      }else{
+        face.textContent=p.avatar||'🐻';
+      }
+
+      const user=document.createElement('div');
+      user.className='rank-user';
+      user.textContent=p.username||'Spieler';
+      const small=document.createElement('small');
+      small.textContent=(p.equipped_title?p.equipped_title+' • ':'')+(p.username===name?'Das bist du':'Tippen für Profil ›');
+      user.append(small);
+
+      const wins=document.createElement('div');
+      wins.className='rank-wins';
+      wins.textContent=(p.wins||0)+' '+(p.wins===1?'Sieg':'Siege');
+      row.append(pos,face,user,wins);
+      row.onclick=()=>openPublicPlayerProfile(p,i+1);
+      list.append(row);
+    });
+  }catch(e){
+    list.innerHTML='<p class="hint">Rangliste konnte nicht geladen werden: '+(e.message||'')+'</p>';
+  }
+}
+
+async function openPublicPlayerProfile(playerRow, rankPos){
+  $('publicProfileBackdrop').hidden=false;
+  const uname=playerRow.username||'Spieler';
+  let wins=Number(playerRow.wins)||0;
+  let losses=Number(playerRow.losses)||0;
+  let av=playerRow.avatar||'🐻';
+  let frame=playerRow.equipped_frame||'';
+  let customTitle=playerRow.equipped_title||'';
+
+  paintAvatar($('pubAvatarFace'), av, frame);
+  $('pubName').textContent=uname;
+  $('pubRankPos').textContent='#'+rankPos;
+  $('pubStatWins').textContent=String(wins);
+  $('pubStatLosses').textContent=playerRow.losses!==undefined?String(losses):'…';
+  $('pubStatGames').textContent=playerRow.losses!==undefined?String(wins+losses):'…';
+  $('pubRankTitle').textContent=customTitle||getRankTitle(wins);
+  $('pubWinRate').textContent='Statistik wird aktualisiert …';
+
+  try{
+    if(client){
+      const {data,error}=await client.rpc('get_player_public_profile',{p_username:uname});
+      if(!error && Array.isArray(data) && data[0]){
+        wins=Number(data[0].wins)||0;
+        losses=Number(data[0].losses)||0;
+        av=data[0].avatar||av;
+        frame=data[0].equipped_frame||frame;
+        customTitle=data[0].equipped_title||customTitle;
+        paintAvatar($('pubAvatarFace'), av, frame);
+      }
+    }
+  }catch(_){}
+
+  const total=wins+losses;
+  const rate=total>0?Math.round((wins/total)*100):0;
+  $('pubStatWins').textContent=String(wins);
+  $('pubStatLosses').textContent=String(losses);
+  $('pubStatGames').textContent=String(total);
+  $('pubRankTitle').textContent=customTitle||getRankTitle(wins);
+  $('pubWinRate').textContent='Siegquote: '+rate+' %';
+}
+
+function copySupabaseSetupSql(btn){
+  const sql = `-- 1. Spalten in profiles anlegen (Siege, Niederlagen, Admin, Ban & Item-Shop)
+alter table public.profiles add column if not exists wins integer not null default 0;
+alter table public.profiles add column if not exists losses integer not null default 0;
+alter table public.profiles add column if not exists is_admin boolean not null default false;
+alter table public.profiles add column if not exists is_banned boolean not null default false;
+alter table public.profiles add column if not exists coins integer not null default 100;
+alter table public.profiles add column if not exists inventory jsonb not null default '{"jokers":{"joker_first":1,"joker_time":1,"joker_hint":0},"ownedFrames":[],"ownedTitles":[]}'::jsonb;
+alter table public.profiles add column if not exists equipped_frame text not null default '';
+alter table public.profiles add column if not exists equipped_title text not null default '';
+
+-- 2. Deinen Account "Fezan" als Admin freischalten
+update public.profiles set is_admin = true where lower(username) = 'fezan';
+
+-- 3. Globale Rangliste für alle lesbar machen (inkl. Rahmen & Titel)
+drop function if exists public.get_wordduel_leaderboard();
+create or replace function public.get_wordduel_leaderboard()
+returns table(username text, avatar text, wins integer, losses integer, equipped_frame text, equipped_title text)
+language sql
+security definer
+set search_path = public
+as $$
+  select username, avatar, coalesce(wins, 0)::int as wins, coalesce(losses, 0)::int as losses,
+         coalesce(equipped_frame, '') as equipped_frame, coalesce(equipped_title, '') as equipped_title
+  from public.profiles
+  where coalesce(is_banned, false) = false
+  order by wins desc, username asc
+  limit 10;
+$$;
+
+grant execute on function public.get_wordduel_leaderboard() to anon, authenticated;
+
+-- 3b. Einzelnes öffentliches Spielerprofil abrufen
+drop function if exists public.get_player_public_profile(text);
+create or replace function public.get_player_public_profile(p_username text)
+returns table(username text, avatar text, wins integer, losses integer, equipped_frame text, equipped_title text)
+language sql
+security definer
+set search_path = public
+as $$
+  select username, avatar, coalesce(wins, 0)::int as wins, coalesce(losses, 0)::int as losses,
+         coalesce(equipped_frame, '') as equipped_frame, coalesce(equipped_title, '') as equipped_title
+  from public.profiles
+  where lower(username) = lower(p_username)
+  limit 1;
+$$;
+
+grant execute on function public.get_player_public_profile(text) to anon, authenticated;
+
+-- 4. Sieg/Niederlage & Münzbelohnung verbuchen (+50 Sieg, +15 Spiel)
+create or replace function public.confirm_wordduel_result(p_match_id uuid, p_opponent_id uuid, p_won boolean)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is not null then
+    if p_won then
+      update public.profiles
+      set wins = coalesce(wins, 0) + 1,
+          coins = coalesce(coins, 100) + 50
+      where id = auth.uid();
+    else
+      update public.profiles
+      set losses = coalesce(losses, 0) + 1,
+          coins = coalesce(coins, 100) + 15
+      where id = auth.uid();
+    end if;
+  end if;
+end;
+$$;
+
+grant execute on function public.confirm_wordduel_result(uuid, uuid, boolean) to authenticated;
+
+-- 5. Admin-Funktionen: Alle Spieler abrufen, Bannen & Stats/Münzen bearbeiten
+drop function if exists public.admin_list_players();
+create or replace function public.admin_list_players()
+returns table(id uuid, username text, avatar text, wins integer, losses integer, coins integer, is_admin boolean, is_banned boolean)
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not exists (select 1 from public.profiles where profiles.id = auth.uid() and profiles.is_admin = true) then
+    raise exception 'Keine Admin-Berechtigung';
+  end if;
+  return query
+  select p.id, p.username, p.avatar, coalesce(p.wins,0)::int, coalesce(p.losses,0)::int, coalesce(p.coins,100)::int, coalesce(p.is_admin,false), coalesce(p.is_banned,false)
+  from public.profiles p
+  order by p.is_banned desc, p.wins desc, p.username asc;
+end;
+$$;
+
+grant execute on function public.admin_list_players() to authenticated;
+
+create or replace function public.admin_set_ban(target_id uuid, ban_state boolean)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not exists (select 1 from public.profiles where profiles.id = auth.uid() and profiles.is_admin = true) then
+    raise exception 'Keine Admin-Berechtigung';
+  end if;
+  if target_id = auth.uid() then
+    raise exception 'Du kannst deinen eigenen Admin-Account nicht sperren';
+  end if;
+  update public.profiles set is_banned = ban_state where id = target_id;
+end;
+$$;
+
+grant execute on function public.admin_set_ban(uuid, boolean) to authenticated;
+
+create or replace function public.admin_update_stats(target_id uuid, new_wins integer, new_losses integer, new_coins integer default null)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not exists (select 1 from public.profiles where profiles.id = auth.uid() and profiles.is_admin = true) then
+    raise exception 'Keine Admin-Berechtigung';
+  end if;
+  update public.profiles
+  set wins = greatest(0, coalesce(new_wins, 0)),
+      losses = greatest(0, coalesce(new_losses, 0)),
+      coins = case when new_coins is null then coalesce(coins, 100) else greatest(0, new_coins) end
+  where id = target_id;
+end;
+$$;
+
+grant execute on function public.admin_update_stats(uuid, integer, integer, integer) to authenticated;`;
+
+  const ta=document.createElement('textarea');
+  ta.value=sql;
+  ta.style.position='fixed';
+  ta.style.opacity='0';
+  document.body.append(ta);
+  ta.select();
+  document.execCommand('copy');
+  ta.remove();
+  if(btn) btn.textContent='✅ SQL-Code kopiert!';
+  notifyToast('SQL-Code in die Zwischenablage kopiert! Im Supabase SQL Editor einfügen.');
+}
+
+async function openProfileModal(){
+  if(!playerId){
+    $('accountGate').hidden=false;
+    return;
+  }
+  $('profileBackdrop').hidden=false;
+  $('profCropPanel').hidden=true;
+  paintAvatar($('profAvatarFace'), avatar || '🐻', myInv.equippedFrame||'');
+  $('profName').textContent = name || 'Spieler';
+  $('profRankTitle').textContent = myInv.equippedTitle || 'Wortduell-Mitglied';
+  $('statWins').textContent = '…';
+  $('statLosses').textContent = '…';
+  $('statGames').textContent = '…';
+  $('profWinRate').textContent = 'Statistiken werden geladen …';
+
+  const sqlWrap = $('profSqlWrap');
+  sqlWrap.innerHTML = '';
+  sqlWrap.hidden = true;
+
+  try{
+    if(!client) await setupClient();
+    const {data, error} = await client
+      .from('profiles')
+      .select('username,avatar,wins,losses,is_banned,coins')
+      .eq('id', playerId)
+      .single();
+
+    if(error) throw error;
+    if(data.is_banned){
+      await forceLogoutBanned();
+      return;
+    }
+
+    const wins = Number(data?.wins) || 0;
+    const losses = Number(data?.losses) || 0;
+    const total = wins + losses;
+    const rate = total > 0 ? Math.round((wins / total) * 100) : 0;
+
+    if(data?.username) name = data.username;
+    if(data?.avatar){
+      avatar = data.avatar;
+      localStorage.setItem('wordduel_avatar', avatar);
+    }
+    if(typeof data?.coins === 'number'){
+      myInv.coins = data.coins;
+      updateCoinsUI();
+    }
+
+    paintAvatar($('profAvatarFace'), avatar || '🐻', myInv.equippedFrame||'');
+    $('profName').textContent = name;
+    $('profRankTitle').textContent = myInv.equippedTitle || getRankTitle(wins);
+    $('statWins').textContent = String(wins);
+    $('statLosses').textContent = String(losses);
+    $('statGames').textContent = String(total);
+    $('profWinRate').textContent = 'Siegquote: ' + rate + ' % • Guthaben: ' + (myInv.coins||0) + ' 🪙';
+  }catch(e){
+    $('statWins').textContent = '0';
+    $('statLosses').textContent = '0';
+    $('statGames').textContent = '0';
+    $('profWinRate').textContent = 'Statistik-Spalten fehlen noch in Supabase.';
+    sqlWrap.hidden = false;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.style.cssText = 'width:100%;padding:10px;font-size:12px';
+    btn.textContent = '📋 Setup-SQL für Supabase kopieren';
+    btn.onclick = () => copySupabaseSetupSql(btn);
+    sqlWrap.append(btn);
+  }
+}
+
+/* --- FESTES PROFILBILD IM ACCOUNT SPEICHERN --- */
+let profCropImage=null;
+function renderProfCrop(){
+  if(!profCropImage)return;
+  const canvas=$('profCropCanvas'),ctx=canvas.getContext('2d'),size=300;
+  const zoom=parseFloat($('profCropZoom').value)||1;
+  const xPct=parseFloat($('profCropX').value)/100;
+  const yPct=parseFloat($('profCropY').value)/100;
+  const baseScale=Math.max(size/profCropImage.width,size/profCropImage.height)*zoom;
+  const drawW=profCropImage.width*baseScale,drawH=profCropImage.height*baseScale;
+  const dx=(size-drawW)*xPct,dy=(size-drawH)*yPct;
+  ctx.clearRect(0,0,size,size);
+  ctx.fillStyle='#f7f0e5';
+  ctx.fillRect(0,0,size,size);
+  ctx.drawImage(profCropImage,dx,dy,drawW,drawH);
+}
+['profCropZoom','profCropX','profCropY'].forEach(id=>$(id).addEventListener('input',renderProfCrop));
+$('profAvatar').onclick=()=>$('profAvatarFile').click();
+$('profChangeAvatarBtn').onclick=()=>$('profAvatarFile').click();
+$('profAvatarFile').addEventListener('change',e=>{
+  const file=e.target.files?.[0];
+  e.target.value='';
+  if(!file)return;
+  if(!file.type.startsWith('image/')){notifyToast('Bitte wähle eine gültige Bilddatei aus.');return;}
+  if(file.size>10*1024*1024){notifyToast('Das Bild ist zu groß (maximal 10 MB).');return;}
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const img=new Image();
+    img.onload=()=>{
+      profCropImage=img;
+      $('profCropZoom').value='1';
+      $('profCropX').value='50';
+      $('profCropY').value='50';
+      $('profCropPanel').hidden=false;
+      renderProfCrop();
+    };
+    img.onerror=()=>notifyToast('Das Bild konnte nicht gelesen werden.');
+    img.src=reader.result;
+  };
+  reader.readAsDataURL(file);
+});
+$('profCancelCrop').onclick=()=>{$('profCropPanel').hidden=true;profCropImage=null;};
+$('profSaveCrop').onclick=async()=>{
+  if(!profCropImage)return;
+  const btn=$('profSaveCrop');
+  btn.disabled=true;
+  btn.textContent='Speichert …';
+  try{
+    const newAvatar=$('profCropCanvas').toDataURL('image/jpeg',0.82);
+    if(client&&playerId){
+      const {error}=await client.from('profiles').update({avatar:newAvatar}).eq('id',playerId);
+      if(error) throw error;
+    }
+    avatar=newAvatar;
+    localStorage.setItem('wordduel_avatar',avatar);
+    syncAvatarPickerSelection();
+    paintAvatar($('profAvatarFace'),avatar,myInv.equippedFrame||'');
+    $('profCropPanel').hidden=true;
+    profCropImage=null;
+    refreshPresence();
+    notifyToast('✅ Dein festes Profilbild wurde gespeichert!');
+  }catch(err){
+    notifyToast('Fehler beim Speichern: '+(err.message||'Unbekannter Fehler'));
+  }finally{
+    btn.disabled=false;
+    btn.textContent='Dauerhaft speichern';
+  }
+};
+
+async function reportMatchResult(){
+  if(!state||state.phase!=='end'||!state.winner||!playerId||!peerId||!client) return;
+  const matchId = state.matchId || ('local-' + room + '-' + Date.now());
+  if(submittedMatches.has(matchId)) return;
+  submittedMatches.add(matchId);
+
+  const iWon = state.winner === playerId;
+  const reward = iWon ? 50 : 15;
+  myInv.coins = (Number(myInv.coins)||0) + reward;
+  saveInv(false);
+  const hintEl = $('endStatHint');
+
+  try{
+    const {error} = await client.rpc('confirm_wordduel_result',{
+      p_match_id: matchId,
+      p_opponent_id: peerId,
+      p_won: iWon
+    });
+
+    if(error){
+      const col = iWon ? 'wins' : 'losses';
+      const {data: prof, error: selErr} = await client
+        .from('profiles')
+        .select(col)
+        .eq('id', playerId)
+        .single();
+      if(selErr) throw selErr;
+      const nextVal = (Number(prof?.[col]) || 0) + 1;
+      const {error: updErr} = await client
+        .from('profiles')
+        .update({ [col]: nextVal, coins: myInv.coins })
+        .eq('id', playerId);
+      if(updErr) throw updErr;
+      if(hintEl) hintEl.textContent = iWon
+        ? '✨ Sieg gespeichert (+50 🪙 Belohnung)!'
+        : 'Runde verbucht (+15 🪙 Teilnahme-Bonus)!';
+    } else {
+      if(hintEl) hintEl.textContent = iWon
+        ? '✨ Sieg & +50 🪙 Belohnung wurden deinem Account gutgeschrieben!'
+        : '✨ Statistik & +15 🪙 Teilnahme-Bonus wurden synchronisiert.';
+    }
+  }catch(e){
+    submittedMatches.delete(matchId);
+    if(hintEl) hintEl.textContent = 'Hinweis: Statistik konnte nicht aktualisiert werden (' + (e.message||'Fehler') + ').';
+  }
+}
+
+async function cleanup(silent=false){
+  if(channel&&client){
+    try{if(!silent)await send('leave',{});await client.removeChannel(channel)}catch(e){}
+  }
+  channel=null;room='';isHost=false;peerId=null;peerName='';peerAvatar='❔';secretWord='';peerSecretWord='';adminSpyRevealed=false;state=null;presenceCount=0;
+  if(timerInterval){clearInterval(timerInterval);timerInterval=null}
+  if(diceInterval){clearInterval(diceInterval);diceInterval=null}
+  show('home');
+}
+
+function presence(){
+  if(!channel)return[];
+  const s=channel.presenceState(),list=[];
+  Object.keys(s).forEach(k=>(s[k]||[]).forEach(x=>list.push(x)));
+  const seen=new Set();
+  return list.filter(x=>!seen.has(x.id)&&seen.add(x.id));
+}
+
+function updateLobby(){
+  const ps=presence();
+  const me=ps.find(x=>x.id===playerId);
+  const other=ps.find(x=>x.id!==playerId);
+  peerId=other?.id||null;
+  peerName=other?.name||'';
+  peerAvatar=other?.avatar||'❔';
+  presenceCount=ps.length;
+  const host=ps.find(x=>x.role==='host')||me;
+  const guest=ps.find(x=>x.role!=='host'&&x.id!==playerId)||(isHost?null:me);
+  paintAvatar($('hostAvatar'),host?.avatar||'🐻',host?.frame||'');
+  $('hostPlayerName').textContent=host?.name||'Host';
+  paintAvatar($('guestAvatar'),guest?.avatar||'❔',guest?.frame||'');
+  $('guestPlayerName').textContent=guest?.name||'Wartet …';
+  $('start').disabled=!(isHost&&ps.length===2);
+  if(ps.length<2){
+    $('connectionHint').textContent='Warte auf zweiten Spieler …';
+    say('Teile den Teamcode. Sobald beide im Raum sind, wird der Startknopf aktiv.');
+  }else if(ps.length>2){
+    $('connectionHint').textContent='Mehr als zwei Spieler im Raum.';
+    say('Dieser Raum ist für genau zwei Spieler gedacht.');
+  }else{
+    $('connectionHint').textContent='Verbunden: '+(host?.name||'Host')+' und '+(guest?.name||'Gast');
+    say(isHost?'Beide Spieler sind bereit. Du kannst jetzt starten.':'Verbunden. Warte darauf, dass der Host das Spiel startet.');
+  }
+}
+
+async function joinRoom(code,hostMode){
+  if(busy)return;busy=true;
+  try{
+    await setupClient();
+    const typed=$('name').value.trim();
+    if(typed&&typed!==name&&validUsername(typed)){
+      const {error}=await client.from('profiles').update({username:typed}).eq('id',playerId);
+      if(error)throw Error('Spielername konnte nicht geändert werden (evtl. schon vergeben).');
+      name=typed;
+    }
+    $('name').value=name;
+    room=code.toUpperCase();isHost=hostMode;
+    $('roomCode').textContent=room;
+    $('role').textContent=isHost?'HOST':'GAST';
+    $('lobbyCat').textContent='🎲 Kategorie wird beim Start gewählt';
+    show('lobby');
+    if(channel)await client.removeChannel(channel);
+    channel=client.channel('wordduel:'+room,{config:{broadcast:{ack:true},presence:{key:playerId}}});
+    channel.on('presence',{event:'sync'},updateLobby);
+    channel.on('broadcast',{event:'msg'},({payload})=>onMessage(payload));
+    await new Promise((res,rej)=>{
+      channel.subscribe(async status=>{
+        if(status==='SUBSCRIBED'){
+          try{await channel.track({id:playerId,name,avatar,frame:myInv.equippedFrame||'',title:myInv.equippedTitle||'',role:isHost?'host':'guest',joined:Date.now()});res()}
+          catch(e){rej(e)}
+        }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
+          rej(Error('Realtime-Verbindung fehlgeschlagen. Prüfe URL/Key und Supabase Realtime.'))
+        }
+      })
+    });
+    updateLobby();
+    if(!isHost)await send('hello',{name,avatar});
+  }catch(e){
+    await cleanup(true);
+    notifyToast(e.message);
+  }finally{busy=false}
+}
+
+async function send(type,data={}){if(!channel)return;return channel.send({type:'broadcast',event:'msg',payload:{type,from:playerId,name,avatar,...data}})}
+function broadcastState(){if(isHost&&state)send('state',{state}).catch(()=>{})}
+
+function onMessage(p){
+  if(!p||p.from===playerId)return;
+  switch(p.type){
+    case'hello':
+      peerId=p.from;peerName=p.name||peerName;peerAvatar=p.avatar||peerAvatar;updateLobby();
+      if(isHost&&state)broadcastState();
+      break;
+    case'start':
+      state=p.state;secretWord='';peerSecretWord='';adminSpyRevealed=false;showWordScreen(true,false);
+      break;
+    case'word-ready':
+      if(p.secret) peerSecretWord=String(p.secret);
+      if(isHost){
+        state.ready=state.ready||{};
+        state.wordLengths=state.wordLengths||{};
+        state.firstLetters=state.firstLetters||{};
+        state.wordLengths[p.from]=Math.max(1,Number(p.length)||1);
+        if(p.first) state.firstLetters[p.from]=String(p.first);
+        state.ready[p.from]=true;
+        const otherReady=!!state.ready[peerId];
+        if(state.ready[playerId]&&otherReady){
+          state.phase='game';
+          state.turn=Math.random()<.5?playerId:peerId;
+          armTimer(30,state.turn);
+          state.log=[];
+          state.wins=state.wins||{};
+          state.wins[playerId]=state.wins[playerId]||0;
+          state.wins[peerId]=state.wins[peerId]||0;
+          send('game-start',{state}).catch(()=>{});
+          renderState();
+        }else{
+          broadcastState();
+          say('Ein Wort ist abgesendet. Warte auf den anderen Spieler …');
+        }
+      }
+      break;
+    case'game-start':
+    case'state':
+      state=p.state;
+      renderState();
+      break;
+    case'ask':
+      if(isHost)handleAsk(p);
+      break;
+    case'answer':
+      if(isHost)handleAnswer(p);
+      break;
+    case'guess':
+      if(isHost)handleGuess(p);
+      break;
+    case'guess-result':
+      if(isHost)handleGuessResult(p);
+      break;
+    case'reveal-word':
+      if(p.word){
+        peerSecretWord=String(p.word);
+        if(state&&state.phase==='end') renderState();
+      }
+      break;
+    case'hint-request':
+      if(isHost)handleHintRequest(p);
+      break;
+    case'hint-submit':
+      if(isHost)handleHintSubmit(p);
+      break;
+    case'joker-time':
+      if(isHost && state && state.deadline){
+        state.deadline += 15000;
+        state.notice='⏳ '+playerName(p.from)+' hat einen Zeit-Boost (+15 Sek.) gezündet!';
+        broadcastState();
+        renderState();
+      }
+      break;
+    case'joker-extra-hint':
+      if(isHost && state){
+        state.extraHints=state.extraHints||{};
+        state.extraHints[p.from]=(state.extraHints[p.from]||0)+1;
+        state.notice='💡 '+playerName(p.from)+' hat ein Extra-Tipp-Ticket eingelöst!';
+        broadcastState();
+        renderState();
+      }
+      break;
+    case'notice':
+      setMsg(p.text||'');
+      break;
+    case'leave':
+      notifyToast((p.name||'Der andere Spieler')+' hat den Raum verlassen.');
+      cleanup(true);
+      break;
+  }
+}
+
+function handleAsk(p){if(!isHost||!state||state.phase!=='game'||state.pending||state.turn!==p.from)return;const q=String(p.question||'').trim().slice(0,140);if(!q)return;state.pending={kind:'question',from:p.from,text:q};armTimer(30,otherPlayer(p.from));state.notice='';broadcastState();renderState()}
+function handleAnswer(p){
+  if(!isHost||!state||!state.pending||state.pending.kind!=='question'||state.pending.from===p.from)return;
+  const ans=p.answer==='ja'?'ja':'nein';
+  const q=state.pending.text,asker=state.pending.from;
+  state.log.unshift({id:crypto.randomUUID(),by:asker,answerer:p.from,q,a:ans});
+  state.lastAnswer={id:state.log[0].id,asker,answerer:p.from,question:q,answer:ans};
+  state.pending=null;
+  /* ALTE REGEL: Bei "Ja" bleibt der Fragesteller dran, bei "Nein" wechselt der Zug zum anderen Spieler! */
+  state.turn=ans==='ja'?asker:p.from;
+  armTimer(30,state.turn);
+  state.notice=ans==='ja'
+    ? '✅ Ja! '+playerName(asker)+' darf direkt noch eine Frage stellen.'
+    : '❌ Nein! Jetzt ist '+playerName(state.turn)+' an der Reihe.';
+  broadcastState();
+  renderState();
+}
+function handleGuess(p){if(!isHost||!state||state.phase!=='game'||state.pending||state.turn!==p.from)return;const g=String(p.guess||'').trim().slice(0,40);if(!g)return;state.pending={kind:'guess',from:p.from,text:g};armTimer(30,otherPlayer(p.from));state.notice='';broadcastState();renderState()}
+function handleGuessResult(p){if(!isHost||!state||!state.pending||state.pending.kind!=='guess'||state.pending.from===p.from)return;const guesser=state.pending.from,word=state.pending.text;state.pending=null;if(p.correct){state.wins=state.wins||{};state.wins[guesser]=(state.wins[guesser]||0)+1;state.phase='end';state.winner=guesser;state.guessedWord=word;state.deadline=null}else{state.turn=p.from;armTimer(30,state.turn);state.notice='„'+word+'“ war nicht das gesuchte Wort. Jetzt ist '+playerName(state.turn)+' dran.'}broadcastState();renderState()}
+function handleHintRequest(p){if(!isHost||!state||state.phase!=='game'||state.pending||state.pendingHint)return;state.hintCounts=state.hintCounts||{};const maxH=3+(state.extraHints?.[p.from]||0);const n=state.hintCounts[p.from]||0;if(n>=maxH){send('notice',{text:'Du hast bereits alle Tipps dieser Runde erhalten.'}).catch(()=>{});return}state.hintCounts[p.from]=n+1;state.pendingHint={from:p.from};armTimer(30,otherPlayer(p.from));broadcastState();renderState()}
+function handleHintSubmit(p){if(!isHost||!state||!state.pendingHint||state.pendingHint.from===p.from)return;const text=String(p.text||'').trim().slice(0,100);if(!text)return;const receiver=state.pendingHint.from;state.hints=state.hints||{};state.hints[receiver]=state.hints[receiver]||[];state.hints[receiver].push({by:p.from,text});state.pendingHint=null;armTimer(30,receiver);state.notice='💡 '+playerName(p.from)+' hat einen Tipp geschickt.';broadcastState();renderState()}
+
+function playerName(id){if(id===playerId)return name;const found=state?.players?.find(x=>x.id===id);return found?.name||peerName||'Mitspieler'}
+function playerBadge(id){const found=state?.players?.find(x=>x.id===id);const av=id===playerId?avatar:(found?.avatar||peerAvatar||'❔');const span=document.createElement('span');if(typeof av==='string'&&av.startsWith('data:image/')){const img=document.createElement('img');img.className='turn-avatar';img.alt='';img.src=av;span.append(img)}else{const em=document.createElement('span');em.className='turn-emoji';em.textContent=av||'❔';span.append(em)}span.append(document.createTextNode(playerName(id)));return span}
+function setTurnTitle(el,id,suffix){el.innerHTML='';el.append(playerBadge(id),document.createTextNode(suffix))}
+
+let diceInterval=null;
+function showWordScreen(animateDice=false,announceAfter=false){
+  if(diceInterval){clearInterval(diceInterval);diceInterval=null}
+  show('wordScreen');
+  $('word').value='';
+  $('word').type='password';
+  $('submitWord').disabled=false;
+  $('randomWordBtn').disabled=false;
+  $('wordStatus').style.color='';
+  $('wordStatus').textContent='Noch nicht abgesendet.';
+  const stage=$('diceStage'),dice=$('categoryDice'),cap=$('diceCaption');
+  if(animateDice&&state?.category){
+    $('wordCategory').textContent='🎲 Kategorie wird gewürfelt …';
+    $('wordHeading').textContent='Kategorie wird ausgelost …';
+    stage.hidden=false;
+    dice.classList.add('rolling');
+    let step=0;
+    diceInterval=setInterval(()=>{
+      const sample=CATS[step%CATS.length];
+      dice.textContent=sample[0];
+      cap.textContent='Würfelt … '+sample[1];
+      step++;
+      if(step>=14){
+        clearInterval(diceInterval);diceInterval=null;
+        dice.classList.remove('rolling');
+        dice.textContent=state.category[0];
+        cap.textContent='Gewürfelte Kategorie: '+state.category[1];
+        $('wordCategory').textContent=catText(state.category);
+        $('wordHeading').textContent='Geheimes Wort: '+state.category[1];
+        if(announceAfter)broadcastState();
+      }
+    },95);
+  }else{
+    stage.hidden=true;
+    $('wordCategory').textContent=catText(state?.category);
+    $('wordHeading').textContent='Geheimes Wort: '+(state?.category?.[1]||'');
+  }
+}
+
+$('randomWordBtn').onclick=()=>{
+  const catName=state?.category?.[1]||'ALLES! Jedes Wort ist erlaubt';
+  const pool=RANDOM_WORDS[catName]||RANDOM_WORDS['ALLES! Jedes Wort ist erlaubt'];
+  const current=$('word').value.trim();
+  const candidates=pool.filter(w=>w.toLowerCase()!==current.toLowerCase());
+  const pick=candidates[Math.floor(Math.random()*candidates.length)]||pool[0];
+  $('word').value=pick;
+  $('word').type='text';
+  $('wordStatus').style.color='var(--accent-dark)';
+  $('wordStatus').textContent='🎲 Zufallswort gewählt: „'+pick+'“ – klicke auf „Wort absenden“!';
+};
+
+function startGame(){if(!isHost||presenceCount!==2)return;const category=CATS[Math.floor(Math.random()*CATS.length)];secretWord='';peerSecretWord='';adminSpyRevealed=false;state={matchId:crypto.randomUUID(),phase:'words',category,players:[{id:playerId,name,avatar,frame:myInv.equippedFrame||''},{id:peerId,name:peerName||'Spieler 2',avatar:peerAvatar}],ready:{},wordLengths:{},firstLetters:{},revealedFirst:{},extraHints:{},wins:{[playerId]:0,[peerId]:0},log:[],hintCounts:{},hints:{},pendingHint:null};armTimer(60,null);send('start',{state}).catch(()=>{});showWordScreen(true,true)}
+
+$('submitWord').onclick=async()=>{const w=$('word').value.trim();if(!w||busy)return;busy=true;$('submitWord').disabled=true;$('randomWordBtn').disabled=true;$('submitWord').textContent='Wird abgesendet …';try{secretWord=w;$('word').type='password';const firstChar=Array.from(w)[0]?.toUpperCase()||'';$('wordStatus').textContent='✅ Wort abgesendet. Bitte achte selbst darauf, dass es zur Kategorie passt. Dein Wort bleibt geheim.';await send('word-ready',{length:Array.from(w).length,first:firstChar,secret:w});if(isHost){state.ready=state.ready||{};state.wordLengths=state.wordLengths||{};state.firstLetters=state.firstLetters||{};state.wordLengths[playerId]=Array.from(w).length;state.firstLetters[playerId]=firstChar;state.ready[playerId]=true;if(state.ready[peerId]){state.phase='game';state.turn=Math.random()<.5?playerId:peerId;armTimer(30,state.turn);state.log=[];broadcastState();send('game-start',{state}).catch(()=>{});renderState()}else broadcastState()}}catch(e){$('wordStatus').textContent=e.message;$('wordStatus').style.color='var(--bad)';$('randomWordBtn').disabled=false}finally{busy=false;$('submitWord').disabled=false;$('submitWord').textContent='Wort absenden'}};
+
+function renderState(){
+  if(!state)return;
+  if(state.phase==='words'){
+    if($('wordScreen').hidden)showWordScreen(false,false);
+    const mine=!!state.ready?.[playerId],theirs=!!state.ready?.[peerId];
+    $('wordStatus').textContent=mine&&theirs?'Beide Wörter sind bereit …':mine?'✅ Dein Wort ist abgesendet. Warte auf '+playerName(peerId)+' …':theirs?playerName(peerId)+' hat sein Wort schon abgesendet. Gib jetzt deins ein.':'Noch nicht abgesendet.';
+    return;
+  }
+  if(state.phase==='end'){
+    show('end');
+    if(secretWord) send('reveal-word',{word:secretWord}).catch(()=>{});
+    $('endWordsReveal').hidden=false;
+    $('endMyWordLabel').textContent='Dein Wort ('+name+')';
+    $('endMyWordVal').textContent=secretWord||'—';
+    $('endPeerWordLabel').textContent='Wort von '+playerName(peerId);
+    $('endPeerWordVal').textContent=peerSecretWord||(state.winner===playerId&&state.guessedWord?state.guessedWord:'Wird aufgedeckt …');
+
+    if(state.timeoutKind==='word'){
+      $('endTitle').textContent=state.winner===playerId?'⏳ Du gewinnst!':state.winner?'⌛ Zeit abgelaufen':'⌛ Runde abgebrochen';
+      $('endText').textContent=state.winner===playerId?playerName(peerId)+' hat in 1 Minute kein Wort ausgewählt.':state.winner?'Du hast in 1 Minute kein Wort ausgewählt.':'Kein Spieler hat rechtzeitig ein Wort ausgewählt.';
+    }else{
+      $('endTitle').textContent=state.winner===playerId?'🏆 Du hast gewonnen!':'🎉 '+playerName(state.winner)+' gewinnt!';
+      $('endText').textContent='Das gesuchte Wort „'+state.guessedWord+'“ wurde erraten.';
+    }
+    $('newRound').hidden=!isHost;
+    if(!isHost){
+      $('endText').textContent+=' Warte auf den Host für eine neue Runde oder verlasse die Lobby.';
+    }
+    reportMatchResult();
+    return;
+  }
+  show('game');
+  if(state.lastAnswer&&state.lastAnswer.id&&state.lastAnswer.id!==lastShownAnswerId){
+    lastShownAnswerId=state.lastAnswer.id;
+    showAnswerCelebration(state.lastAnswer);
+  }
+  $('gameCategory').textContent=catText(state.category);
+  $('score').textContent=name+' '+(state.wins?.[playerId]||0)+' : '+(state.wins?.[peerId]||0)+' '+playerName(peerId);
+  $('opponentWordName').textContent=playerName(peerId);
+  const opponentLength=Number(state.wordLengths?.[peerId]||0);
+  const unlockedFirst=state.revealedFirst?.[playerId]||(state.firstLetters?.[peerId]&&localStorage.getItem('wordduel_first_'+state.matchId));
+  if(isAdmin && adminSpyRevealed && peerSecretWord){
+    $('opponentWordMask').textContent=peerSecretWord.toUpperCase();
+  }else if(opponentLength){
+    const chars=Array.from({length:opponentLength},(_,idx)=>idx===0&&unlockedFirst?unlockedFirst:'_');
+    $('opponentWordMask').textContent=chars.join(' ');
+  }else{
+    $('opponentWordMask').textContent='Wortlänge wird geladen …';
+  }
+  if($('adminSpyWordBtn')){
+    $('adminSpyWordBtn').hidden=!isAdmin;
+    $('adminSpyWordBtn').textContent=adminSpyRevealed?'🙈 Wort verbergen (Admin)':'👁 Wort spionieren (Admin)';
+  }
+  updateCoinsUI();
+  $('jokerBar').hidden=!(state.turn===playerId&&!state.pending&&!state.pendingHint&&state.phase==='game');
+  setMsg(state.notice||'');
+  $('askPanel').hidden=true;
+  $('answerPanel').hidden=true;
+  $('guessReceived').hidden=true;
+  $('hintRequestPanel').hidden=true;
+  $('hintWritePanel').hidden=true;
+  const maxHints=3+(state.extraHints?.[playerId]||0);
+  const remaining=maxHints-(state.hintCounts?.[playerId]||0);
+  $('hintCount').textContent=remaining+' von '+maxHints+' Tipps in dieser Runde übrig';
+  if(state.turn===playerId&&!state.pending&&!state.pendingHint&&state.phase==='game'&&remaining>0)$('hintRequestPanel').hidden=false;
+  const received=state.hints?.[playerId]||[];
+  $('myHintsPanel').hidden=!received.length;
+  const myHints=$('myHints');
+  myHints.innerHTML='';
+  received.forEach((h,idx)=>{const d=document.createElement('div');d.className='hint-item';const b=document.createElement('b');b.textContent='Tipp '+(idx+1)+' von '+playerName(h.by);const t=document.createElement('span');t.textContent=h.text;d.append(b,t);myHints.append(d)});
+  if(state.pendingHint){
+    if(state.pendingHint.from===playerId){
+      $('turnStatus').textContent='💡 Du hast '+playerName(peerId)+' um einen Tipp gebeten. Warte auf die Antwort …';
+    }else{
+      $('turnStatus').textContent='💡 '+playerName(state.pendingHint.from)+' bittet um einen kleinen Tipp.';
+      $('hintWritePanel').hidden=false;
+    }
+  }else if(state.pending){
+    if(state.pending.from===playerId){
+      $('turnStatus').textContent=state.pending.kind==='question'?'Deine Frage wurde gesendet. Warte auf die Antwort von '+playerName(peerId)+' …':'Dein Tipp „'+state.pending.text+'“ wird von '+playerName(peerId)+' geprüft …';
+    }else if(state.pending.kind==='question'){
+      $('turnStatus').textContent=playerName(state.pending.from)+' hat eine Frage gestellt.';
+      $('answerPanel').hidden=false;
+      setTurnTitle($('answerTitle'),state.pending.from,' fragt:');
+      $('incomingQuestion').textContent=state.pending.text;
+      $('mySecret').hidden=true;
+      $('mySecret').textContent=secretWord||'(Kein Wort gespeichert)';
+      $('reveal').textContent='👁 Mein Wort anzeigen';
+    }else{
+      $('turnStatus').textContent=playerName(state.pending.from)+' möchte dein Wort lösen!';
+      $('guessReceived').hidden=false;
+      setTurnTitle($('guessTitle'),state.pending.from,' tippt:');
+      $('incomingGuess').textContent=state.pending.text;
+    }
+  }else if(state.turn===playerId){
+    $('turnStatus').textContent='Du bist dran. Stelle eine Frage, bitte um einen Tipp oder rate das Wort.';
+    $('askPanel').hidden=false;
+    setTurnTitle($('askTitle'),playerId,' stellt eine Frage');
+  }else{
+    $('turnStatus').textContent='Warte auf '+playerName(state.turn)+' …';
+  }
+  const log=$('log');
+  log.innerHTML='';
+  const myQuestions=state.log.filter(x=>x.by===playerId);
+  $('logTitle').textContent=myQuestions.length?'Deine gestellten Fragen ('+myQuestions.length+')':'Noch keine eigenen Fragen gestellt';
+  myQuestions.forEach(x=>{const d=document.createElement('div'),s=document.createElement('span'),b=document.createElement('b');s.textContent=x.q;b.className=x.a==='ja'?'j':'n';b.textContent=x.a==='ja'?'Ja':'Nein';d.append(s,b);log.append(d)});
+  updateCountdown();
+}
+
+/* --- EVENT LISTENER & BUTTONS --- */
+$('settingsToggle').onclick=openSettings;
+$('settingsClose').onclick=closeSettings;
+$('settingsBackdrop').addEventListener('click',e=>{if(e.target===$('settingsBackdrop'))closeSettings()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settingsBackdrop').hidden)closeSettings()});
+
+$('saveConfig').onclick=async()=>{
+  const u=$('supabaseUrl').value.trim().replace(/\/$/,''),k=$('supabaseKey').value.trim();
+  if(!u.startsWith('https://')||k.length<20){notifyToast('Bitte eine gültige Supabase URL (https://…) und den anon/publishable key eintragen.');return;}
+  localStorage.setItem('wordduel_url',u);
+  localStorage.setItem('wordduel_key',k);
+  client=null;
+  closeSettings();
+  await ensureAuth();
+};
+
+$('create').onclick=()=>joinRoom(randomCode(),true);
+$('join').onclick=()=>{const c=$('joinCode').value.trim().toUpperCase();if(c.length!==6){notifyToast('Bitte einen 6-stelligen Teamcode eingeben.');return;}joinRoom(c,false)};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(room);$('copy').textContent='Kopiert ✓';setTimeout(()=>$('copy').textContent='Code kopieren',1500)}catch(e){notifyToast('Teamcode: '+room)}};
+$('leave').onclick=()=>cleanup(false);
+$('exitGame').onclick=()=>cleanup(false);
+$('endLeave').onclick=()=>cleanup(false);
+$('start').onclick=startGame;
+$('newRound').onclick=startGame;
+
+$('adminSpyWordBtn').onclick=()=>{
+  if(!isAdmin)return;
+  if(!peerSecretWord){
+    notifyToast('Dein Gegner hat sein Wort noch nicht abgesendet.');
+    return;
+  }
+  adminSpyRevealed=!adminSpyRevealed;
+  renderState();
+};
+
+$('sendQuestion').onclick=async()=>{const q=$('question').value.trim();if(!q||!state||state.turn!==playerId||state.pending||state.pendingHint)return;$('question').value='';const payload={from:playerId,question:q};if(isHost)handleAsk(payload);else await send('ask',payload);state.pending={kind:'question',from:playerId,text:q};renderState()};
+$('showGuess').onclick=()=>{$('guessBox').hidden=!$('guessBox').hidden;$('guess').focus()};
+$('sendGuess').onclick=async()=>{const g=$('guess').value.trim();if(!g||!state||state.turn!==playerId||state.pending||state.pendingHint)return;$('guess').value='';$('guessBox').hidden=true;const payload={from:playerId,guess:g};if(isHost)handleGuess(payload);else await send('guess',payload);state.pending={kind:'guess',from:playerId,text:g};renderState()};
+$('reveal').onclick=()=>{const h=$('mySecret').hidden;$('mySecret').hidden=!h;$('reveal').textContent=h?'🙈 Wort verbergen':'👁 Mein Wort anzeigen'};
+$('yes').onclick=async()=>{if(!state||!state.pending)return;const payload={from:playerId,answer:'ja'};if(isHost)handleAnswer(payload);else await send('answer',payload)};
+$('no').onclick=async()=>{if(!state||!state.pending)return;const payload={from:playerId,answer:'nein'};if(isHost)handleAnswer(payload);else await send('answer',payload)};
+$('guessCorrect').onclick=async()=>{if(!state||!state.pending)return;const payload={from:playerId,correct:true};if(isHost)handleGuessResult(payload);else await send('guess-result',payload)};
+$('guessWrong').onclick=async()=>{if(!state||!state.pending)return;const payload={from:playerId,correct:false};if(isHost)handleGuessResult(payload);else await send('guess-result',payload)};
+$('requestHint').onclick=async()=>{if(!state||state.turn!==playerId||state.pending||state.pendingHint)return;const maxHints=3+(state.extraHints?.[playerId]||0);const remaining=maxHints-(state.hintCounts?.[playerId]||0);if(remaining<=0)return;const payload={from:playerId};if(isHost)handleHintRequest(payload);else await send('hint-request',payload);state.pendingHint={from:playerId};renderState()};
+
+/* --- TAKTISCHE JOKER IM DUELL EINSETZEN --- */
+$('useJokerFirst').onclick=()=>{
+  if(!state||state.turn!==playerId||state.pending||state.pendingHint)return;
+  if((myInv.jokers?.joker_first||0)<=0){notifyToast('Du hast keine Anfangsbuchstaben-Lupe mehr. Hol dir eine im Shop 🛍️!');return;}
+  const first=state.firstLetters?.[peerId];
+  if(!first){notifyToast('Der erste Buchstabe ist in dieser Runde leider nicht verfügbar.');return;}
+  if(state.revealedFirst?.[playerId]){notifyToast('Der erste Buchstabe wurde bereits aufgedeckt!');return;}
+  myInv.jokers.joker_first--;
+  state.revealedFirst=state.revealedFirst||{};
+  state.revealedFirst[playerId]=first;
+  try{localStorage.setItem('wordduel_first_'+state.matchId,first);}catch(_){}
+  saveInv(false);
+  renderState();
+  notifyToast('🔤 Anfangsbuchstabe aufgedeckt: „'+first+'“!');
+};
+
+$('useJokerTime').onclick=async()=>{
+  if(!state||state.turn!==playerId||state.pending||state.pendingHint||!state.deadline)return;
+  if((myInv.jokers?.joker_time||0)<=0){notifyToast('Du hast keinen Zeit-Boost mehr. Hol dir einen im Shop 🛍️!');return;}
+  myInv.jokers.joker_time--;
+  saveInv(false);
+  if(isHost){
+    state.deadline+=15000;
+    state.notice='⏳ '+name+' hat +15 Sekunden Zeit-Boost aktiviert!';
+    broadcastState();
+    renderState();
+  }else{
+    state.deadline+=15000;
+    await send('joker-time',{});
+    renderState();
+  }
+  notifyToast('⏳ +15 Sekunden Bedenkzeit hinzugefügt!');
+};
+
+$('useJokerHint').onclick=async()=>{
+  if(!state||state.turn!==playerId||state.pending||state.pendingHint)return;
+  if((myInv.jokers?.joker_hint||0)<=0){notifyToast('Du hast kein Extra-Tipp-Ticket mehr. Hol dir eines im Shop 🛍️!');return;}
+  myInv.jokers.joker_hint--;
+  saveInv(false);
+  if(isHost){
+    state.extraHints=state.extraHints||{};
+    state.extraHints[playerId]=(state.extraHints[playerId]||0)+1;
+    state.notice='💡 '+name+' hat ein Extra-Tipp-Ticket eingelöst!';
+    broadcastState();
+    renderState();
+  }else{
+    state.extraHints=state.extraHints||{};
+    state.extraHints[playerId]=(state.extraHints[playerId]||0)+1;
+    await send('joker-extra-hint',{});
+    renderState();
+  }
+  notifyToast('💡 +1 zusätzlicher Tipp für diese Runde freigeschaltet!');
+};
+
+$('sendHint').onclick=async()=>{const text=$('hintText').value.trim();if(!text||!state||!state.pendingHint||state.pendingHint.from===playerId)return;$('hintText').value='';const payload={from:playerId,text};if(isHost)handleHintSubmit(payload);else await send('hint-submit',payload)};
+$('question').addEventListener('keydown',e=>{if(e.key==='Enter')$('sendQuestion').click()});
+$('guess').addEventListener('keydown',e=>{if(e.key==='Enter')$('sendGuess').click()});
+$('hintText').addEventListener('keydown',e=>{if(e.key==='Enter')$('sendHint').click()});
+$('word').addEventListener('keydown',e=>{if(e.key==='Enter')$('submitWord').click()});
+
+/* --- AVATAR-AUSWAHL & CROPPER AUF DER STARTSEITE --- */
+document.querySelectorAll('.avatar-choice').forEach(b=>b.onclick=async()=>{
+  document.querySelectorAll('.avatar-choice').forEach(x=>x.classList.remove('selected'));
+  $('uploadAvatar').classList.remove('selected');
+  b.classList.add('selected');
+  avatar=b.dataset.avatar;
+  localStorage.setItem('wordduel_avatar',avatar);
+  refreshPresence();
+  if(client&&playerId){try{await client.from('profiles').update({avatar}).eq('id',playerId)}catch(e){}}
+});
+let cropImage=null;
+function renderAvatarCrop(){if(!cropImage)return;const canvas=$('cropCanvas'),ctx=canvas.getContext('2d'),size=300,zoom=parseFloat($('cropZoom').value)||1,xPct=parseFloat($('cropX').value)/100,yPct=parseFloat($('cropY').value)/100;const baseScale=Math.max(size/cropImage.width,size/cropImage.height)*zoom,drawW=cropImage.width*baseScale,drawH=cropImage.height*baseScale,dx=(size-drawW)*xPct,dy=(size-drawH)*yPct;ctx.clearRect(0,0,size,size);ctx.fillStyle='#f7f0e5';ctx.fillRect(0,0,size,size);ctx.drawImage(cropImage,dx,dy,drawW,drawH)}
+['cropZoom','cropX','cropY'].forEach(id=>$(id).addEventListener('input',renderAvatarCrop));
+$('uploadAvatar').onclick=()=>$('avatarFile').click();
+$('avatarFile').addEventListener('change',e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;if(!file.type.startsWith('image/')){notifyToast('Bitte wähle eine Bilddatei aus.');return}if(file.size>10*1024*1024){notifyToast('Das Bild ist zu groß (maximal 10 MB).');return}const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{cropImage=img;$('cropZoom').value='1';$('cropX').value='50';$('cropY').value='50';$('cropPanel').hidden=false;renderAvatarCrop()};img.onerror=()=>notifyToast('Das Bild konnte nicht gelesen werden.');img.src=reader.result};reader.readAsDataURL(file)});
+$('cancelCrop').onclick=()=>{$('cropPanel').hidden=true;cropImage=null};
+$('saveCrop').onclick=async()=>{if(!cropImage)return;avatar=$('cropCanvas').toDataURL('image/jpeg',0.82);localStorage.setItem('wordduel_avatar',avatar);document.querySelectorAll('.avatar-choice').forEach(x=>x.classList.remove('selected'));$('uploadAvatar').classList.add('selected');$('cropPanel').hidden=true;cropImage=null;refreshPresence();if(client&&playerId){try{await client.from('profiles').update({avatar}).eq('id',playerId);notifyToast('✅ Profilbild im Account gespeichert!')}catch(e){}}};
+
+/* --- ACCOUNT & MODALS --- */
+$('loginTab').onclick=()=>setAccountMode('login');
+$('registerTab').onclick=()=>setAccountMode('register');
+$('showRecovery').onclick=()=>setAccountMode(accountMode==='recover'?'login':'recover');
+$('accountSubmit').onclick=handleAccountSubmit;
+$('accountSettings').onclick=openSettings;
+$('accountPassword').addEventListener('keydown',e=>{if(e.key==='Enter')handleAccountSubmit()});
+$('copyRecovery').onclick=async()=>{try{await navigator.clipboard.writeText(currentRecoveryCode);$('copyRecovery').textContent='Kopiert ✓'}catch(e){notifyToast('Wiederherstellungscode: '+currentRecoveryCode)}};
+$('confirmRecoverySaved').onclick=()=>{$('recoveryDisplay').hidden=true;currentRecoveryCode=''};
+
+$('profileToggle').onclick=()=>openProfileModal();
+$('profileClose').onclick=()=>$('profileBackdrop').hidden=true;
+$('profileBackdrop').addEventListener('click',e=>{if(e.target===$('profileBackdrop'))$('profileBackdrop').hidden=true});
+$('publicProfileClose').onclick=()=>$('publicProfileBackdrop').hidden=true;
+$('publicProfileBackdrop').addEventListener('click',e=>{if(e.target===$('publicProfileBackdrop'))$('publicProfileBackdrop').hidden=true});
+$('logoutBtn').onclick=async()=>{
+  await cleanup(true);
+  try{if(client)await client.auth.signOut();}catch(e){}
+  playerId=null;name='';isAdmin=false;
+  $('adminToggle').hidden=true;
+  $('profileBackdrop').hidden=true;
+  $('accountPassword').value='';
+  $('accountGate').hidden=false;
+  setAccountMode('login');
+  notifyToast('Du wurdest abgemeldet.');
+};
+
+/* --- ADMIN PANEL LOGIK --- */
+async function openAdminModal(){
+  if(!isAdmin){notifyToast('Nur für Admins verfügbar.');return;}
+  $('adminBackdrop').hidden=false;
+  $('adminEditPanel').hidden=true;
+  $('adminSearch').value='';
+  const box=$('adminUserList');
+  box.innerHTML='<p class="hint">Spielerliste wird geladen …</p>';
+  try{
+    const {data,error}=await client.rpc('admin_list_players');
+    if(error) throw error;
+    adminUsersCache=data||[];
+    renderAdminUsers('');
+  }catch(e){
+    box.innerHTML='<p class="hint" style="color:var(--bad)">Admin-Daten konnten nicht geladen werden: '+(e.message||'SQL-Setup fehlt')+'</p>';
+    const btn=document.createElement('button');
+    btn.type='button';
+    btn.style.cssText='width:100%;padding:10px;font-size:12px;margin-top:8px';
+    btn.textContent='📋 Admin-SQL für Supabase kopieren';
+    btn.onclick=()=>copySupabaseSetupSql(btn);
+    box.append(btn);
+  }
+}
+
+function openAdminStatsEditor(u){
+  editingAdminUser=u;
+  $('adminEditName').textContent=u.username;
+  $('adminEditWins').value=Number(u.wins)||0;
+  $('adminEditLosses').value=Number(u.losses)||0;
+  $('adminEditCoins').value=typeof u.coins==='number'?u.coins:100;
+  $('adminEditPanel').hidden=false;
+}
+
+$('adminEditCancel').onclick=()=>{$('adminEditPanel').hidden=true;editingAdminUser=null;};
+$('adminEditSave').onclick=async()=>{
+  if(!editingAdminUser)return;
+  const w=Math.max(0,parseInt($('adminEditWins').value,10)||0);
+  const l=Math.max(0,parseInt($('adminEditLosses').value,10)||0);
+  const cVal=Math.max(0,parseInt($('adminEditCoins').value,10)||0);
+  const btn=$('adminEditSave');
+  btn.disabled=true;btn.textContent='Speichert …';
+  try{
+    const {error}=await client.rpc('admin_update_stats',{target_id:editingAdminUser.id,new_wins:w,new_losses:l,new_coins:cVal});
+    if(error) throw error;
+    editingAdminUser.wins=w;
+    editingAdminUser.losses=l;
+    editingAdminUser.coins=cVal;
+    if(editingAdminUser.id===playerId){myInv.coins=cVal;saveInv(false);}
+    $('adminEditPanel').hidden=true;
+    renderAdminUsers($('adminSearch').value);
+    notifyToast('✅ Stats & Münzen für '+editingAdminUser.username+' aktualisiert.');
+    editingAdminUser=null;
+  }catch(err){
+    notifyToast('Fehler beim Speichern: '+(err.message||'SQL-Update erforderlich'));
+  }finally{
+    btn.disabled=false;btn.textContent='Speichern';
+  }
+};
+
+function renderAdminUsers(filter){
+  const box=$('adminUserList');
+  box.innerHTML='';
+  const q=String(filter||'').trim().toLowerCase();
+  const list=adminUsersCache.filter(u=>!q||String(u.username||'').toLowerCase().includes(q));
+  if(!list.length){
+    box.innerHTML='<p class="hint">Keine passenden Spieler gefunden.</p>';
+    return;
+  }
+  list.forEach(u=>{
+    const row=document.createElement('div');
+    row.className='rank-row';
+
+    const face=document.createElement('div');
+    face.className='rank-avatar';
+    if(u.avatar&&String(u.avatar).startsWith('data:image/')){
+      const im=document.createElement('img');
+      im.src=u.avatar;im.className='avatar-img';im.alt='';
+      face.append(im);
+    }else{
+      face.textContent=u.avatar||'🐻';
+    }
+
+    const info=document.createElement('div');
+    info.className='rank-user';
+    info.textContent=u.username+(u.is_admin?' 👑':'');
+    const sub=document.createElement('small');
+    sub.textContent=(u.is_banned?'🚫 Gebannt • ':'')+(u.wins||0)+' S / '+(u.losses||0)+' N • '+(u.coins??100)+' 🪙';
+    if(u.is_banned) sub.style.color='var(--bad)';
+    info.append(sub);
+
+    const actions=document.createElement('div');
+    actions.style.cssText='display:flex;gap:5px;align-items:center';
+
+    const editBtn=document.createElement('button');
+    editBtn.type='button';
+    editBtn.className='ban-btn edit';
+    editBtn.textContent='✏️';
+    editBtn.title='Stats & Münzen bearbeiten';
+    editBtn.onclick=()=>openAdminStatsEditor(u);
+    actions.append(editBtn);
+
+    if(!u.is_admin && u.id!==playerId){
+      const btn=document.createElement('button');
+      btn.type='button';
+      btn.className='ban-btn '+(u.is_banned?'unban':'ban');
+      btn.textContent=u.is_banned?'Entbannen':'Bannen';
+      btn.onclick=async()=>{
+        btn.disabled=true;
+        const targetState=!u.is_banned;
+        try{
+          const {error}=await client.rpc('admin_set_ban',{target_id:u.id,ban_state:targetState});
+          if(error) throw error;
+          u.is_banned=targetState;
+          renderAdminUsers($('adminSearch').value);
+          notifyToast(targetState?'🚫 '+u.username+' wurde gebannt.':'✅ '+u.username+' wurde wieder entbannt.');
+        }catch(err){
+          btn.disabled=false;
+          notifyToast('Fehler: '+(err.message||'Aktion fehlgeschlagen'));
+        }
+      };
+      actions.append(btn);
+    }
+
+    row.append(face,info,actions);
+    box.append(row);
+  });
+}
+
+$('adminToggle').onclick=()=>openAdminModal();
+$('adminClose').onclick=()=>$('adminBackdrop').hidden=true;
+$('adminBackdrop').addEventListener('click',e=>{if(e.target===$('adminBackdrop'))$('adminBackdrop').hidden=true});
+$('adminSearch').addEventListener('input',e=>renderAdminUsers(e.target.value));
+
+/* --- ITEM SHOP LOGIK --- */
+function renderShop(){
+  updateCoinsUI();
+  $('shopTabJokers').classList.toggle('active',shopTab==='jokers');
+  $('shopTabFrames').classList.toggle('active',shopTab==='frames');
+  $('shopTabTitles').classList.toggle('active',shopTab==='titles');
+  const box=$('shopList');
+  box.innerHTML='';
+  const items=SHOP_CATALOG[shopTab]||[];
+  items.forEach(item=>{
+    const card=document.createElement('div');
+    card.className='shop-item';
+
+    const icon=document.createElement('div');
+    icon.className='shop-icon';
+    if(shopTab==='frames') icon.classList.add(item.id);
+    icon.textContent=item.icon;
+
+    const info=document.createElement('div');
+    info.className='shop-info';
+    const b=document.createElement('b');
+    b.textContent=item.name;
+    const sm=document.createElement('small');
+    sm.textContent=item.desc;
+    if(shopTab==='jokers'){
+      const ownedCount=myInv.jokers?.[item.id]||0;
+      sm.textContent+=' (Im Besitz: '+ownedCount+'x)';
+    }
+    info.append(b,sm);
+
+    const btn=document.createElement('button');
+    btn.type='button';
+    btn.className='shop-buy';
+
+    if(shopTab==='jokers'){
+      btn.classList.add('pri');
+      btn.textContent='🪙 '+item.price;
+      btn.onclick=()=>{
+        if((myInv.coins||0)<item.price){notifyToast('Nicht genug Münzen! Spiele Runden, um mehr 🪙 zu sammeln.');return;}
+        myInv.coins-=item.price;
+        myInv.jokers[item.id]=(myInv.jokers[item.id]||0)+1;
+        saveInv(false);
+        renderShop();
+        notifyToast('✅ '+item.name+' gekauft! (Im Besitz: '+myInv.jokers[item.id]+'x)');
+      };
+    }else if(shopTab==='frames'){
+      const owned=(myInv.ownedFrames||[]).includes(item.id);
+      const equipped=myInv.equippedFrame===item.id;
+      if(equipped){
+        btn.classList.add('sec');
+        btn.textContent='Aktiv ✓';
+        btn.onclick=()=>{myInv.equippedFrame='';saveInv(true);renderShop();notifyToast('Profilrahmen abgelegt.');};
+      }else if(owned){
+        btn.classList.add('sec');
+        btn.textContent='Ausrüsten';
+        btn.onclick=()=>{myInv.equippedFrame=item.id;saveInv(true);renderShop();notifyToast('✨ '+item.name+' ausgerüstet!');};
+      }else{
+        btn.classList.add('pri');
+        btn.textContent='🪙 '+item.price;
+        btn.onclick=()=>{
+          if((myInv.coins||0)<item.price){notifyToast('Nicht genug Münzen!');return;}
+          myInv.coins-=item.price;
+          myInv.ownedFrames=Array.from(new Set([...(myInv.ownedFrames||[]),item.id]));
+          myInv.equippedFrame=item.id;
+          saveInv(true);
+          renderShop();
+          notifyToast('✨ '+item.name+' gekauft & ausgerüstet!');
+        };
+      }
+    }else if(shopTab==='titles'){
+      const owned=(myInv.ownedTitles||[]).includes(item.id);
+      const equipped=myInv.equippedTitle===item.id;
+      if(equipped){
+        btn.classList.add('sec');
+        btn.textContent='Aktiv ✓';
+        btn.onclick=()=>{myInv.equippedTitle='';saveInv(true);renderShop();notifyToast('Titel abgelegt.');};
+      }else if(owned){
+        btn.classList.add('sec');
+        btn.textContent='Ausrüsten';
+        btn.onclick=()=>{myInv.equippedTitle=item.id;saveInv(true);renderShop();notifyToast('🏷️ '+item.name+' ausgerüstet!');};
+      }else{
+        btn.classList.add('pri');
+        btn.textContent='🪙 '+item.price;
+        btn.onclick=()=>{
+          if((myInv.coins||0)<item.price){notifyToast('Nicht genug Münzen!');return;}
+          myInv.coins-=item.price;
+          myInv.ownedTitles=Array.from(new Set([...(myInv.ownedTitles||[]),item.id]));
+          myInv.equippedTitle=item.id;
+          saveInv(true);
+          renderShop();
+          notifyToast('🏷️ '+item.name+' gekauft & ausgerüstet!');
+        };
+      }
+    }
+
+    card.append(icon,info,btn);
+    box.append(card);
+  });
+}
+
+$('shopToggle').onclick=()=>{$('shopBackdrop').hidden=false;renderShop();};
+$('shopClose').onclick=()=>$('shopBackdrop').hidden=true;
+$('shopBackdrop').addEventListener('click',e=>{if(e.target===$('shopBackdrop'))$('shopBackdrop').hidden=true});
+$('shopTabJokers').onclick=()=>{shopTab='jokers';renderShop();};
+$('shopTabFrames').onclick=()=>{shopTab='frames';renderShop();};
+$('shopTabTitles').onclick=()=>{shopTab='titles';renderShop();};
+
+$('rankToggle').onclick=async()=>{$('rankBackdrop').hidden=false;await refreshLeaderboard()};
+$('rankClose').onclick=()=>$('rankBackdrop').hidden=true;
+$('rankBackdrop').addEventListener('click',e=>{if(e.target===$('rankBackdrop'))$('rankBackdrop').hidden=true});
+
+startHostTimer();
+setInterval(updateCountdown,250);
+ensureAuth();
+})();
+</script>
+</body>
+</html>
