@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Vokabeln</title>
+<meta name="claude:search" content="Vokabel-Lernapp für Arabisch und Deutsch. Hefter und Wortlisten als Tabellen verwalten und per Karteikasten mit Wiederholungsrhythmus (Spaced Repetition) abfragen. Helles, aufgeräumtes Design mit Seitenleiste, Karteikarten und Lernstatistik.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:light;--bg:linear-gradient(160deg,#fff0f7,#ffe3f1 55%,#f4e8ff);--card:#fff;--bd:#f8d3e5;--fg:#5a2d45;--mut:#b27c9a;--acc:#e8559a;--acct:#ffe1ef;--ok:#34b27b;--no:#e0506a;
+--ui:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;--serif:"Times New Roman",Times,"Noto Naskh Arabic",serif;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg) fixed;min-height:100vh;color:var(--fg);font:16px/1.4 var(--ui)}
+.app{max-width:1100px;margin:0 auto;padding:16px 14px 60px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+.brand{font-family:"Snell Roundhand","Apple Chancery","Brush Script MT",cursive;font-size:2.3rem;font-weight:700;color:var(--acc);text-shadow:0 2px 0 #fff}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--bd);border-radius:99px;padding:9px 16px;cursor:pointer;transition:.15s}
+button:hover{border-color:#c5cad6}
+button.pri{background:linear-gradient(135deg,#ff82bd,#e8559a);border-color:#e8559a;color:#fff;font-weight:600;box-shadow:0 4px 12px rgba(232,85,154,.35)}
+button.dng{color:var(--no);border-color:#f1c9c5;background:#fff}
+.seg{display:inline-flex;background:#ffe0ef;border-radius:99px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;border-radius:99px;padding:8px 14px;font-weight:500;color:var(--mut)}
+.seg button.on{background:#fff;color:var(--acc);font-weight:700;box-shadow:0 2px 8px rgba(232,85,154,.25)}
+.seg i{font-style:normal;background:var(--acc);color:#fff;border-radius:99px;font-size:.75rem;padding:1px 7px;margin-left:6px}
+.grid{display:grid;gap:18px}
+@media(min-width:800px){.grid{grid-template-columns:250px 1fr;align-items:start}aside{position:sticky;top:16px}}
+aside{background:var(--card);border:1px solid var(--bd);border-radius:28px;padding:14px;box-shadow:0 8px 24px rgba(232,85,154,.12)}
+.sh{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:10px 6px 6px}
+.grp{display:flex;flex-direction:column;gap:2px}
+.it{display:flex;justify-content:space-between;align-items:center;gap:8px;border:0;background:transparent;text-align:left;padding:10px 12px;border-radius:18px;width:100%}
+.it small{color:var(--mut);font-size:.8rem}
+.it.sel{background:var(--acct);color:var(--acc);font-weight:600}.it.sel small{color:var(--acc)}
+.it.add{color:var(--acc)}
+@media(max-width:799px){.grp{flex-direction:row;overflow-x:auto;gap:8px;padding-bottom:4px}.it{width:auto;flex:none;white-space:nowrap;border:1px solid var(--bd);border-radius:99px;padding:8px 14px}.it.sel{border-color:var(--acc)}}
+main{min-width:0}
+.panel{background:var(--card);border:1px solid var(--bd);border-radius:28px;padding:20px;margin-bottom:16px;box-shadow:0 8px 24px rgba(232,85,154,.12)}
+.bar{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.bar h2{margin:0;font-size:1.35rem;letter-spacing:-.01em}
+.mut{color:var(--mut);font-size:.9rem}.ctr{text-align:center}
+.acts,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tw{container-type:inline-size;width:100%}
+table{width:100%;border-collapse:collapse;table-layout:fixed;border:1px solid #c8c8c8;font-family:var(--serif)}
+th,td{border:1px solid #c8c8c8;text-align:center;padding:1cqw 1.2cqw;vertical-align:middle;font-weight:400;font-size:max(16px,4.3cqw);line-height:1.2;color:#000;height:9.5cqw;word-break:break-word}
+th{font-size:max(24px,6.2cqw);height:8.7cqw}
+td.x{width:9cqw;padding:0}td.x button{padding:4px 10px;color:var(--no)}
+[contenteditable]{outline:none;background:#fff0f7}
+.fn{display:inline-block;border:1px solid var(--bd);border-radius:10px;padding:8px 12px;min-width:140px}
+.edrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;padding:12px;background:#fff3f9;border-radius:18px}
+.empty{text-align:center;color:var(--mut);padding:26px 10px}
+.add h3{margin:0 0 10px;font-size:1rem}
+.add input,textarea{flex:1;min-width:140px;padding:12px;border:1px solid var(--bd);border-radius:10px;font:inherit;font-family:var(--serif);font-size:1.15rem;background:#fff;color:var(--fg)}
+textarea{width:100%;min-height:90px;margin:8px 0;font-family:var(--ui);font-size:1rem}
+details summary{cursor:pointer;color:var(--mut);margin-top:12px}
+label{display:block;font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:6px}
+.setup{display:flex;gap:22px;flex-wrap:wrap}
+.prog{height:10px;background:#ffe0ef;border-radius:9px;overflow:hidden;margin:18px 0 8px}.prog b{display:block;height:100%;background:linear-gradient(90deg,#ff9ac8,#e8559a);transition:.3s}
+.fc{position:relative;background:#fff;border:2px solid #ffc4de;border-radius:32px;box-shadow:0 10px 30px rgba(232,85,154,.2);padding:34px 16px;margin:14px 0;min-height:280px;display:flex;flex-direction:column;justify-content:center;gap:22px;text-align:center;font-family:var(--serif)}
+.q,.ans{font-size:clamp(2.6rem,12vw,3.8rem);line-height:1.3}.g{font-size:clamp(1.8rem,7vw,2.4rem)!important}
+.ans{border-top:1px solid var(--bd);padding-top:22px}
+.big{flex:1;padding:17px;font-size:1.1rem;border-radius:14px}
+.big.no{color:var(--no);border-color:#f1c9c5}.big.ok{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}
+.boxes{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:6px}
+.boxes div{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:10px 4px;text-align:center}
+.boxes b{display:block;font-size:1.3rem}.boxes span{font-size:.7rem;color:var(--mut)}
+.app.wide{max-width:1500px}.grid.foc{grid-template-columns:1fr}.foc .add{display:none}
+.hr{display:flex;align-items:center;gap:12px}
+.msg{flex:1;text-align:center;background:#fff;border:1px solid var(--bd);border-radius:99px;padding:9px 16px;color:var(--acc);font-weight:600;font-size:.95rem;line-height:1.3;box-shadow:0 4px 14px rgba(232,85,154,.12);transition:opacity .3s}.msg:empty,[data-theme="clean"] .msg{display:none}header{flex-wrap:wrap}.hr{justify-self:end}@media(min-width:800px){header{display:grid;grid-template-columns:250px 1fr auto;gap:18px}.app.wide header{grid-template-columns:auto 1fr auto}[data-theme="clean"] header{grid-template-columns:250px 1fr}[data-theme="clean"] .app.wide header{grid-template-columns:auto 1fr}}@media(max-width:799px){.msg{order:3;flex-basis:100%}}.dot{width:38px;height:38px;padding:0;border-radius:50%!important;border:2px solid #fff;background:linear-gradient(135deg,#ff82bd 50%,#fff 50%);box-shadow:0 2px 8px rgba(20,26,40,.25)}
+:root[data-theme="clean"]{--bg:#f3f4f7;--bd:#e3e6ec;--fg:#151a26;--mut:#6b7385;--acc:#3452d1;--acct:#eaeefd;--ok:#1b8a4b;--no:#c9372c;--ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+[data-theme="clean"] .brand{font-family:var(--ui);font-size:1.5rem;color:var(--fg);text-shadow:none;letter-spacing:-.02em}
+[data-theme="clean"] button{border-radius:10px}
+[data-theme="clean"] button.pri{background:var(--acc);border-color:var(--acc);box-shadow:none}
+[data-theme="clean"] .seg{background:#e8eaf0;border-radius:12px}
+[data-theme="clean"] .seg button{border-radius:9px}
+[data-theme="clean"] .seg button.on{color:var(--fg);font-weight:500;box-shadow:0 1px 3px rgba(20,26,40,.12)}
+[data-theme="clean"] aside,[data-theme="clean"] .panel{border-radius:16px;box-shadow:none}
+[data-theme="clean"] .prog{background:#e3e6ec;height:8px}[data-theme="clean"] .prog b{background:var(--acc)}
+[data-theme="clean"] .fc{border:1px solid var(--bd);border-radius:20px;box-shadow:0 8px 28px rgba(20,26,40,.08)}
+[data-theme="clean"] .fc::before,[data-theme="clean"] .fc::after{content:none}
+[data-theme="clean"] [contenteditable]{background:#eef2ff}[data-theme="clean"] .edrow{background:#f8f9fc;border-radius:12px}
+@media(min-width:800px){[data-theme="clean"] .it{border-radius:10px}}
+.tn{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border:0;background:transparent;text-align:left;padding:10px 12px;border-radius:18px;margin:1px 0}
+.tn small{color:var(--mut);font-size:.8rem}.tn.sel{background:var(--acct);color:var(--acc);font-weight:600}.tn.sel small{color:var(--acc)}
+.tn.add{color:var(--acc);font-size:.9rem}.l1{font-weight:600}
+.l2{margin-left:14px;width:calc(100% - 14px);border-left:2px solid var(--bd);border-radius:0 18px 18px 0}.l3{margin-left:28px;width:calc(100% - 28px);border-left:2px solid var(--bd);border-radius:0 18px 18px 0}
+.tn.l1>span::before{content:"📚 "}.tn.l2>span::before{content:"🎀 "}.tn.l3>span::before{content:"🌷 "}
+[data-theme="clean"] .tn>span::before{content:none}[data-theme="clean"] .tn{border-radius:10px}[data-theme="clean"] .tn.l2,[data-theme="clean"] .tn.l3{border-radius:0 10px 10px 0}
+.fc::before{content:"🎀";position:absolute;top:12px;left:18px;font-size:1.5rem}.fc::after{content:"🌸";position:absolute;top:12px;right:18px;font-size:1.5rem}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<script>
+const K='vokabeln_v1',IV=[10,1440,4320,10080,30240,86400];
+let S={lists:[{id:1,name:'Liste 1',cards:[]}],cur:1,dir:'ad',scope:'cur'},edit=false,focus=false,mode='list',Q=[],shown=false,flip=false,total=0;
+try{const r=localStorage.getItem(K);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+if(!S.folders){S.folders=[{id:1,name:'Allgemein'}];S.fcur=1}if(!S.books)S.books=[];if(S.bcur===undefined)S.bcur=null;if(S.books.length&&S.bcur==null)S.bcur=(S.folders.find(f=>f.id===S.fcur)||{}).bid||0;S.lists.forEach(l=>{if(!l.fid)l.fid=S.folders[0].id});
+let theme='girly';try{theme=localStorage.getItem('vokabeln_theme')||'girly'}catch(e){}document.documentElement.dataset.theme=theme;
+const MSGS=["Du machst das so toll, Süße! 💕","Ich bin so stolz auf dich, mein Schatz 🥹","Schritt für Schritt – du schaffst das! 🌸","Trink zwischendurch einen Schluck Wasser, Liebes 💧","Jede Vokabel bringt dich näher an dein Ziel ✨","Du bist klüger, als du denkst, Prinzessin 👑","Kleine Pause gefällig? Die hast du dir verdient 🍵","Heute ist ein guter Tag zum Lernen, Hübsche 🌷","Fehler sind nur süße Umwege 🎀","Dein Fleiß ist so schön an dir 💖","Atme tief durch, du machst das wunderbar 🌸","Lieber ein bisschen, dafür jeden Tag, mein Herz 💌","Vergiss nicht zu essen, Schätzchen 🍓","Ich glaub ganz fest an dich 🥰","Du blühst mit jedem Wort mehr auf 🌺","Auch kleine Fortschritte sind Fortschritte, Süße 🐣","Schultern locker, Rücken gerade – und weiter geht’s 🎀","Du bist so fleißig, das macht mich ganz stolz 🥹","Lass dich nicht stressen, du hast Zeit 🫶","Mit Bismillah fängt alles Schöne an 🌙","Du bist ein kleiner Star ⭐","Gönn dir nachher etwas Süßes, du hast es verdient 🧁","Heute ein bisschen besser als gestern 💗","Dein Köpfchen sagt Danke – und ich auch 🧠💕","Kein Druck, Schätzchen – Hauptsache dranbleiben 🌼","Schau mal, wie viel du schon geschafft hast 🌈","Stolz auf dich, jeden einzelnen Tag 🎀","Wenn’s mal hakt: Kopf hoch, Krönchen richten 👑","Wiederholen macht schlau, Liebes 📖","Du siehst heute übrigens wunderschön aus 💄","Bleib weich im Herzen und stark im Lernen 🌸","Das wird! Ich glaub an dich 🍀","Ein Vokabelchen noch, dann gibt’s Tee ☕","Du bist genau richtig, so wie du bist 💞","Kuscheldecke an und in Ruhe lernen 🧸","Jede Wiederholung macht dich sicherer 🦋","Es muss nicht perfekt sein, nur ehrlich bemüht 🤍","Na, mein Schatz, bereit für ein paar Wörtchen? 🌷"];
+let MSG='';const nm=()=>{let m;do{m=MSGS[Math.floor(Math.random()*MSGS.length)]}while(m===MSG);MSG=m};nm();
+setInterval(()=>{if(theme!=='girly')return;nm();const e=document.querySelector('.msg');if(e){e.style.opacity=0;setTimeout(()=>{e.textContent=MSG;e.style.opacity=1},300)}},12000);
+const OP={};if(S.bcur!=null)OP['b'+S.bcur]=1;OP['f'+S.fcur]=1;
+const ck=h=>theme==='clean'?h.replace(/[\u{1F380}\u{1F338}\u{1F497}\u{1F337}\u{1F48C}\u2728\u{1F97A}\u{1F496}\u{1F4DA}] ?/gu,''):h;
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const flist=()=>S.lists.filter(l=>l.fid===S.fcur);const fvis=()=>S.bcur==null?S.folders:S.folders.filter(f=>(f.bid||0)===S.bcur);
+const cur=()=>flist().find(l=>l.id===S.cur)||flist()[0];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pool=()=>S.scope==='all'?S.lists.flatMap(l=>l.cards):S.scope==='book'?S.lists.filter(l=>fvis().some(f=>f.id===l.fid)).flatMap(l=>l.cards):S.scope==='fol'?flist().flatMap(l=>l.cards):cur().cards;
+const due=()=>pool().filter(c=>c.due<=Date.now()).sort((a,b)=>a.due-b.due);
+const dueN=l=>l.cards.filter(c=>c.due<=Date.now()).length;
+const uid=()=>Date.now()+Math.floor(Math.random()*1e6);
+function fmt(ms){const m=Math.ceil(ms/60000);if(m<60)return m+' Min.';if(m<1440)return Math.round(m/60)+' Std.';return Math.round(m/1440)+' Tag(e)'}
+function addCard(a,d){a=a.trim();d=d.trim();if(!a||!d)return;cur().cards.push({id:uid(),a,d,box:0,due:0})}
+function newFlip(){flip=S.dir==='da'||(S.dir==='mix'&&Math.random()<.5)}
+function startLearn(){nm();Q=due();total=Q.length;shown=false;newFlip();mode='learn';render()}
+function answer(ok){nm();const c=Q.shift();if(ok){c.box=Math.min(5,c.box+1);c.due=Date.now()+IV[c.box]*60000}else{c.box=0;c.due=Date.now()+IV[0]*60000;Q.splice(Math.min(3,Q.length),0,c)}save();shown=false;newFlip();render()}
+const $a=document.getElementById('app');
+function listView(L,fol){
+const side=`<aside><div class="sh">📚 Bücher</div><div class="grp">${S.books.length?`<button class="it ${S.bcur==null?'sel':''}" data-a="bpick" data-id="all"><span>Alle</span></button>`:''}${S.books.map(b=>`<button class="it ${b.id===S.bcur?'sel':''}" data-a="bpick" data-id="${b.id}"><span>${esc(b.name)}</span><small>${S.folders.filter(f=>f.bid===b.id).length}</small></button>`).join('')}<button class="it add" data-a="newbook">+ Neues Buch</button></div><div class="sh">🎀 Hefter</div><div class="grp">${fvis().map(f=>`<button class="it ${f.id===S.fcur?'sel':''}" data-a="fpick" data-id="${f.id}"><span>${esc(f.name)}</span><small>${S.lists.filter(l=>l.fid===f.id).length}</small></button>`).join('')}<button class="it add" data-a="newfol">+ Neuer Hefter</button></div><div class="sh">🌷 Listen</div><div class="grp">${flist().map(l=>`<button class="it ${l.id===L.id?'sel':''}" data-a="pick" data-id="${l.id}"><span>${esc(l.name)}</span><small>${dueN(l)?dueN(l)+' fällig':l.cards.length}</small></button>`).join('')}<button class="it add" data-a="newlist">+ Neue Liste</button></div></aside>`;
+const rows=L.cards.map((c,i)=>`<tr><td class="a" dir="auto" ${edit?'contenteditable ':''}data-i="${i}" data-f="a">${esc(c.a)}</td><td ${edit?'contenteditable ':''}data-i="${i}" data-f="d">${esc(c.d)}</td>${edit?`<td class="x"><button data-a="del" data-i="${i}">×</button></td>`:''}</tr>`).join('');
+return `<div class="grid ${focus?'foc':''}">${focus?'':tree(L)}<main><div class="panel"><div class="bar"><div>${S.books.length?`<div class="mut">📚 ${esc((S.books.find(b=>b.id===fol.bid)||{name:'Ohne Buch'}).name)} › ${esc(fol.name)}</div>`:''}<h2>🌸 ${esc(fol.name)}</h2><span class="mut">${L.cards.length} Vokabeln · ${dueN(L)} fällig</span></div><div class="acts"><button data-a="focus">${focus?'⤡ Ansicht öffnen':'⤢ Vollbild'}</button><button class="pri" data-a="learnlist">Diese Liste lernen</button><button data-a="edit">${edit?'Fertig':'Bearbeiten'}</button></div></div>
+${edit?`<div class="edrow"><label style="margin:0">Hefter-Name</label><span class="fn" contenteditable data-f="fname">${esc(fol.name)}</span>${S.folders.length>1?'<button class="dng" data-a="delfol">Hefter löschen</button>':''}<span class="mut">Tippe auf den Listentitel in der Tabelle, um ihn umzubenennen.</span></div>${bookEd(fol)}`:''}
+<div class="tw"><table><tr><th colspan="${edit?3:2}"${edit?' contenteditable data-f="name"':''}>${esc(L.name)}</th></tr>${rows}</table></div>
+${L.cards.length?'':'<div class="empty">🌸 Noch keine Vokabeln. Füge unten die erste hinzu.</div>'}</div>
+<div class="panel add"><h3>💌 Vokabel hinzufügen</h3><div class="row"><input id="ia" dir="rtl" placeholder="Arabisch"><input id="id" placeholder="Deutsch"><button class="pri" data-a="add">Hinzufügen</button></div>
+<details><summary>Mehrere auf einmal einfügen</summary><textarea id="bulk" placeholder="Pro Zeile: Arabisch - Deutsch (auch Tab, = oder ; als Trenner)"></textarea><button data-a="bulk">Einfügen</button></details></div>
+${edit&&flist().length>1?'<button class="dng" data-a="dellist">Liste löschen</button>':''}</main></div>`}
+function tree(L){
+const row=(cls,a,id,t,n,sel)=>`<button class="tn ${cls} ${sel?'sel':''}" data-a="${a}" data-id="${id}"><span>${esc(t)}</span><small>${n}</small></button>`,add=(cls,a,t)=>`<button class="tn add ${cls}" data-a="${a}">${t}</button>`;
+const hef=(fs,lv,sel)=>fs.map(f=>row('l'+lv,'fpick',f.id,f.name,S.lists.filter(l=>l.fid===f.id).length,f.id===S.fcur)+(OP['f'+f.id]?S.lists.filter(l=>l.fid===f.id).map(l=>row('l'+(lv+1),'pick',l.id,l.name,dueN(l)?dueN(l)+' fällig':l.cards.length,l.id===L.id)).join('')+(f.id===S.fcur?add('l'+(lv+1),'newlist','+ Neue Liste'):''):'')).join('')+(sel?add('l'+lv,'newfol','+ Neuer Hefter'):'');
+const loose=S.folders.filter(f=>!f.bid);let h='';
+if(!S.books.length)h=hef(S.folders,1,1);
+else h=S.books.map(b=>row('l1','bpick',b.id,b.name,S.folders.filter(f=>f.bid===b.id).length,b.id===S.bcur)+(OP['b'+b.id]?hef(S.folders.filter(f=>f.bid===b.id),2,b.id===S.bcur):'')).join('')+(loose.length?row('l1','bpick',0,'Ohne Buch',loose.length,S.bcur===0)+(OP['b0']?hef(loose,2,S.bcur===0):''):'');
+return `<aside>${h}${add('l1','newbook','+ Neues Buch')}</aside>`}
+function bookEd(fol){if(!S.books.length)return '';
+const bk=S.bcur==null?'':`<label style="margin:0">Buch-Name</label><span class="fn" contenteditable data-f="bname">${esc(S.books.find(b=>b.id===S.bcur).name)}</span><button class="dng" data-a="delbook">Buch löschen</button>`;
+return `<div class="edrow"><label style="margin:0">Hefter liegt in</label><button class="${!fol.bid?'pri':''}" data-a="assign" data-id="0">Kein Buch</button>${S.books.map(b=>`<button class="${fol.bid===b.id?'pri':''}" data-a="assign" data-id="${b.id}">${esc(b.name)}</button>`).join('')}${bk}</div>`}
+function learnView(){
+const sc=(v,t)=>`<button class="${S.scope===v?'on':''}" data-a="scope" data-v="${v}">${t}</button>`,dr=(v,t)=>`<button class="${S.dir===v?'on':''}" data-a="dir" data-v="${v}">${t}</button>`;
+let h=`<div class="panel setup"><div><label>Abfrage aus</label><div class="seg">${sc('cur','Liste')}${sc('fol','Hefter')}${S.bcur!=null?sc('book','Buch'):''}${sc('all','Alles')}</div></div><div><label>Richtung</label><div class="seg">${dr('ad','Arabisch → Deutsch')}${dr('da','Deutsch → Arabisch')}${dr('mix','Gemischt')}</div></div></div>`;
+if(Q.length){const c=Q[0],q=flip?c.d:c.a,an=flip?c.a:c.d;
+h+=`<div class="prog"><b style="width:${(total-Q.length)/total*100}%"></b></div><p class="mut ctr">Noch ${Q.length} · Stufe ${c.box+1} von 6</p><div class="fc"><div class="q ${flip?'g':''}" ${flip?'':'dir="rtl"'}>${esc(q)}</div>${shown?`<div class="ans ${flip?'':'g'}" ${flip?'dir="rtl"':''}>${esc(an)}</div>`:''}</div>`;
+h+=shown?'<div class="row"><button class="big no" data-a="no">Nicht gewusst 🥺</button><button class="big ok" data-a="yes">Gewusst 💖</button></div>':'<div class="row"><button class="big pri" data-a="show">Antwort zeigen ✨</button></div>';
+}else{const p=pool(),nx=p.length?Math.min(...p.map(c=>c.due))-Date.now():0,bx=[0,1,2,3,4,5].map(i=>p.filter(c=>c.box===i).length);
+h+=`<div class="fc"><div class="q g">${p.length?(total?'Geschafft! 💖':'Nichts fällig.'):'Keine Vokabeln.'}</div>${p.length?`<div class="mut">Nächste Wiederholung in ${fmt(Math.max(nx,60000))}.</div>`:''}</div><div class="boxes">${bx.map((n,i)=>`<div><b>${n}</b><span>Stufe ${i+1}</span></div>`).join('')}</div>`}
+return h}
+function render(){
+const L=cur(),fol=S.folders.find(f=>f.id===S.fcur),dn=due().length;
+$a.className='app'+(focus?' wide':'');$a.innerHTML=ck(`<header><div class="brand">🎀 Vokabeln</div><div class="msg">${theme==='girly'?esc(MSG):''}</div><div class="hr"><button class="dot" data-a="theme" title="Design wechseln" aria-label="Design wechseln"></button><div class="seg"><button class="${mode==='list'?'on':''}" data-a="tab">💗 Listen</button><button class="${mode==='learn'?'on':''}" data-a="learn">🌸 Lernen${dn?`<i>${dn}</i>`:''}</button></div></div></header>`+(mode==='list'?listView(L,fol):learnView()))}
+$a.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,i=+b.dataset.i,L=cur();
+if(a==='tab'){mode='list';nm()}
+else if(a==='learn')return startLearn();
+else if(a==='learnlist'){S.scope='cur';return startLearn()}
+else if(a==='scope'){S.scope=b.dataset.v;Q=due();total=Q.length;shown=false;newFlip()}
+else if(a==='dir'){S.dir=b.dataset.v;newFlip()}
+else if(a==='theme'){theme=theme==='clean'?'girly':'clean';document.documentElement.dataset.theme=theme;try{localStorage.setItem('vokabeln_theme',theme)}catch(e){}}
+else if(a==='focus')focus=!focus;
+else if(a==='bpick'){const bid=+b.dataset.id,k='b'+bid;if(S.bcur===bid&&OP[k]){OP[k]=0}else{OP[k]=1;S.bcur=bid;const v=fvis();if(!v.length){const f={id:uid(),name:'Hefter 1',bid:S.bcur||undefined},l={id:uid(),name:'Liste 1',cards:[],fid:f.id};S.folders.push(f);S.lists.push(l);S.fcur=f.id;S.cur=l.id}else if(!v.some(f=>f.id===S.fcur)){S.fcur=v[0].id;S.cur=flist()[0].id}}}
+else if(a==='newbook'){const bk={id:uid(),name:'Buch '+(S.books.length+1)},f={id:uid(),name:'Hefter 1',bid:bk.id},l={id:uid(),name:'Liste 1',cards:[],fid:f.id};S.books.push(bk);S.folders.push(f);S.lists.push(l);S.bcur=bk.id;S.fcur=f.id;S.cur=l.id;OP['b'+bk.id]=1;OP['f'+f.id]=1;edit=true}
+else if(a==='assign'){const f=S.folders.find(x=>x.id===S.fcur);f.bid=+b.dataset.id||undefined;if(S.bcur!=null&&f.bid!==S.bcur){const v=fvis();if(v.length){S.fcur=v[0].id;S.cur=flist()[0].id}}}
+else if(a==='delbook'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Wirklich löschen?';return}S.folders.forEach(f=>{if(f.bid===S.bcur)f.bid=undefined});S.books=S.books.filter(x=>x.id!==S.bcur);S.bcur=null}
+else if(a==='pick'){const l=S.lists.find(x=>x.id===+b.dataset.id);if(l){S.fcur=l.fid;if(S.books.length)S.bcur=S.folders.find(x=>x.id===l.fid).bid||0;S.cur=l.id}}
+else if(a==='fpick'){const id=+b.dataset.id,k='f'+id;if(S.fcur===id&&OP[k]){OP[k]=0}else{OP[k]=1;S.fcur=id;if(S.books.length)S.bcur=S.folders.find(x=>x.id===id).bid||0;S.cur=flist()[0].id}}
+else if(a==='newfol'){const f={id:uid(),name:'Hefter '+(S.folders.length+1),bid:S.bcur||undefined},l={id:uid(),name:'Liste 1',cards:[],fid:f.id};S.folders.push(f);S.lists.push(l);S.fcur=f.id;S.cur=l.id;OP['f'+f.id]=1;edit=true}
+else if(a==='newlist'){const l={id:uid(),name:'Liste '+(flist().length+1),cards:[],fid:S.fcur};S.lists.push(l);S.cur=l.id}
+else if(a==='edit')edit=!edit;
+else if(a==='del')L.cards.splice(i,1);
+else if(a==='dellist'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Wirklich löschen?';return}S.lists=S.lists.filter(l=>l!==L);S.cur=flist()[0].id}
+else if(a==='delfol'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Wirklich löschen?';return}const id=S.fcur;S.lists=S.lists.filter(l=>l.fid!==id);S.folders=S.folders.filter(f=>f.id!==id);S.fcur=(fvis()[0]||S.folders[0]).id;S.cur=flist()[0].id}
+else if(a==='add')addCard(document.getElementById('ia').value,document.getElementById('id').value);
+else if(a==='bulk')document.getElementById('bulk').value.split('\n').forEach(r=>{const p=r.split(/\t|\s[-–—]\s|;|=/);if(p.length>=2)addCard(p[0],p.slice(1).join(' '))});
+else if(a==='show')shown=true;
+else if(a==='yes')return answer(true);else if(a==='no')return answer(false);
+save();render();if(a==='add'){const x=document.getElementById('ia');if(x)x.focus()}});
+$a.addEventListener('focusout',e=>{const t=e.target;if(!t.isContentEditable)return;const v=t.textContent.trim();if(t.dataset.f==='bname'){if(v)S.books.find(b=>b.id===S.bcur).name=v}else if(t.dataset.f==='fname'){if(v)S.folders.find(f=>f.id===S.fcur).name=v}else if(t.dataset.f==='name'){if(v)cur().name=v}else if(v)cur().cards[+t.dataset.i][t.dataset.f]=v;save()});
+$a.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='ia'||e.target.id==='id')){addCard(document.getElementById('ia').value,document.getElementById('id').value);save();render();document.getElementById('ia').focus()}});
+render();
+</script>
+</body>
+</html>
