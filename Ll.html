@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monopoly - Klassisches Brettspiel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: #1e293b;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        /* Das klassische Monopoly-Brett als 11x11 CSS Grid */
+        .board-container {
+            display: grid;
+            grid-template-columns: 1.5fr repeat(9, 1fr) 1.5fr;
+            grid-template-rows: 1.5fr repeat(9, 1fr) 1.5fr;
+            width: 100%;
+            max-width: 780px;
+            aspect-ratio: 1 / 1;
+            background-color: #cde6d0; /* Klassisches Monopoly-Grün */
+            border: 4px solid #0f172a;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            position: relative;
+            margin: 0 auto;
+        }
+
+        .cell {
+            border: 1px solid #0f172a;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            text-align: center;
+            position: relative;
+            background-color: #e2f1e4;
+            color: #0f172a;
+            font-size: clamp(0.32rem, 0.65vw, 0.52rem);
+            font-weight: 600;
+            overflow: hidden;
+            user-select: none;
+            transition: transform 0.1s;
+        }
+
+        .cell:hover {
+            z-index: 10;
+            box-shadow: inset 0 0 0 2px #f59e0b;
+        }
+
+        .cell.corner {
+            background-color: #d4ebd7;
+            justify-content: center;
+            font-weight: 800;
+            padding: 2px;
+        }
+
+        /* Farbstreifen für Straßen */
+        .color-bar {
+            width: 100%;
+            height: 22%;
+            border-bottom: 1px solid #0f172a;
+            flex-shrink: 0;
+        }
+
+        /* Ausrichtung der Farbstreifen je nach Seite */
+        .row-top .color-bar { order: 2; border-bottom: none; border-top: 1px solid #0f172a; }
+        .row-top .cell-content { order: 1; }
+        
+        .col-left { flex-direction: row; }
+        .col-left .color-bar { width: 22%; height: 100%; border-bottom: none; border-left: 1px solid #0f172a; order: 2; }
+        .col-left .cell-content { order: 1; width: 78%; }
+
+        .col-right { flex-direction: row; }
+        .col-right .color-bar { width: 22%; height: 100%; border-bottom: none; border-right: 1px solid #0f172a; order: 1; }
+        .col-right .cell-content { order: 2; width: 78%; }
+
+        .cell-content {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            height: 100%;
+            width: 100%;
+            padding: 1px;
+            line-height: 1;
+        }
+
+        .cell-name {
+            font-weight: 700;
+            word-break: break-word;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .cell-price {
+            font-size: clamp(0.28rem, 0.55vw, 0.45rem);
+            color: #334155;
+        }
+
+        /* Besitzer-Markierung */
+        .owner-dot {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            border: 1px solid #000;
+            top: 2px;
+            right: 2px;
+            z-index: 5;
+        }
+
+        /* Mitte des Bretts */
+        .board-center {
+            grid-column: 2 / 11;
+            grid-row: 2 / 11;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem;
+            background: radial-gradient(circle, #dcfce7 0%, #bbf7d0 100%);
+            border: 2px solid #0f172a;
+            position: relative;
+        }
+
+        .monopoly-logo {
+            background-color: #dc2626;
+            color: white;
+            font-weight: 900;
+            font-size: clamp(1.2rem, 3.5vw, 2.8rem);
+            letter-spacing: 0.15em;
+            padding: 0.4rem 1.5rem;
+            border: 4px solid white;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            transform: rotate(-10deg);
+            text-shadow: 2px 2px 0 #7f1d1d;
+        }
+
+        /* Spielfiguren */
+        .tokens-layer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        .token {
+            position: absolute;
+            width: clamp(14px, 2.4vw, 24px);
+            height: clamp(14px, 2.4vw, 24px);
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(0.55rem, 1.1vw, 0.85rem);
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform: translate(-50%, -50%);
+        }
+
+        /* Würfel-Animation */
+        .dice-stage {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 24px;
+            perspective: 600px;
+            padding: 6px;
+        }
+
+        .dice-wrapper {
+            position: relative;
+            width: 52px;
+            height: 52px;
+        }
+
+        .dice-shadow {
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            width: 42px;
+            height: 10px;
+            background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.45) 0%, rgba(15, 23, 42, 0) 75%);
+            transform: translateX(-50%);
+            border-radius: 50%;
+            transition: all 0.3s ease;
+        }
+
+        .dice-3d {
+            width: 52px;
+            height: 52px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.85s cubic-bezier(0.22, 1.32, 0.44, 1);
+            transform: rotateX(-16deg) rotateY(18deg);
+        }
+
+        .dice-face {
+            position: absolute;
+            width: 52px;
+            height: 52px;
+            background: linear-gradient(145deg, #ffffff 0%, #f1f5f9 100%);
+            border: 1.5px solid #cbd5e1;
+            border-radius: 10px;
+            box-shadow: inset 0 0 8px rgba(148, 163, 184, 0.35);
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            padding: 7px;
+            gap: 2px;
+            backface-visibility: hidden;
+        }
+
+        .pip {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #334155, #0f172a);
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+            align-self: center;
+            justify-self: center;
+        }
+
+        .pip.red {
+            background: radial-gradient(circle at 30% 30%, #ef4444, #991b1b);
+        }
+
+        /* 3D-Seiten des Würfels */
+        .face-1 { transform: rotateY(0deg) translateZ(26px); }
+        .face-2 { transform: rotateY(90deg) translateZ(26px); }
+        .face-3 { transform: rotateX(90deg) translateZ(26px); }
+        .face-4 { transform: rotateX(-90deg) translateZ(26px); }
+        .face-5 { transform: rotateY(-90deg) translateZ(26px); }
+        .face-6 { transform: rotateY(180deg) translateZ(26px); }
+
+        @keyframes diceBounce {
+            0%   { transform: translateY(0) scale(1); }
+            25%  { transform: translateY(-28px) scale(1.12); }
+            55%  { transform: translateY(0) scale(0.98); }
+            75%  { transform: translateY(-10px) scale(1.04); }
+            100% { transform: translateY(0) scale(1); }
+        }
+
+        @keyframes shadowPulse {
+            0%   { transform: translateX(-50%) scale(1); opacity: 0.7; }
+            25%  { transform: translateX(-50%) scale(0.55); opacity: 0.25; }
+            55%  { transform: translateX(-50%) scale(1.05); opacity: 0.75; }
+            75%  { transform: translateX(-50%) scale(0.8); opacity: 0.45; }
+            100% { transform: translateX(-50%) scale(1); opacity: 0.7; }
+        }
+
+        .dice-wrapper.throwing {
+            animation: diceBounce 0.85s cubic-bezier(0.28, 0.84, 0.42, 1);
+        }
+
+        .dice-wrapper.throwing .dice-shadow {
+            animation: shadowPulse 0.85s cubic-bezier(0.28, 0.84, 0.42, 1);
+        }
+
+        /* Scrollbar für das Log */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row items-center lg:items-start justify-center p-2 sm:p-4 gap-4 lg:gap-6">
+
+    <!-- Linke/Haupt-Spalte: Das Spielbrett -->
+    <div class="w-full max-w-[780px] flex-shrink-0">
+        <div id="board" class="board-container rounded-lg overflow-hidden">
+            <!-- Zellen werden per JS generiert -->
+            <div class="board-center">
+                <div class="w-full flex justify-between items-start opacity-80">
+                    <div class="border-2 border-dashed border-slate-700 bg-sky-100/80 text-slate-900 p-2 rounded text-[0.55rem] sm:text-xs font-bold transform -rotate-12 shadow">
+                        GEMEINSCHAFT
+                    </div>
+                    <div class="border-2 border-dashed border-slate-700 bg-orange-100/80 text-slate-900 p-2 rounded text-[0.55rem] sm:text-xs font-bold transform rotate-12 shadow">
+                        EREIGNIS
+                    </div>
+                </div>
+
+                <div class="monopoly-logo">MONOPOLY</div>
+
+                <!-- Würfel & Status in der Mitte -->
+                <div class="flex flex-col items-center gap-3 w-full">
+                    <div class="dice-stage">
+                        <div id="die1-wrap" class="dice-wrapper">
+                            <div id="die1" class="dice-3d"></div>
+                            <div class="dice-shadow"></div>
+                        </div>
+                        <div id="die2-wrap" class="dice-wrapper">
+                            <div id="die2" class="dice-3d"></div>
+                            <div class="dice-shadow"></div>
+                        </div>
+                    </div>
+                    <div id="center-status" class="text-slate-900 font-bold text-xs sm:text-sm bg-white/80 px-3 py-1 rounded-full shadow">
+                        Klicke auf "Würfeln", um zu starten!
+                    </div>
+                </div>
+            </div>
+            <!-- Ebene für die animierten Spielfiguren -->
+            <div id="tokens-layer" class="tokens-layer"></div>
+        </div>
+    </div>
+
+    <!-- Rechte Spalte: Steuerung, Spieler & Log -->
+    <div class="w-full max-w-[780px] lg:w-96 flex flex-col gap-4">
+        
+        <!-- Online Multiplayer (Supabase) Panel -->
+        <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 shadow-xl">
+            <div class="flex items-center justify-between mb-2">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-emerald-400">Online-Lobby (Supabase)</h2>
+                <span id="online-status" class="text-[11px] bg-slate-700 text-slate-300 px-2 py-0.5 rounded-full">Offline</span>
+            </div>
+            <div class="flex flex-col gap-2 text-xs">
+                <input id="input-player-name" type="text" placeholder="Dein Name (z.B. Fezan)" value="Du" oninput="onNameChange()"
+                    class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:border-emerald-400">
+                <input id="input-sb-url" type="text" placeholder="Supabase URL (https://...)"
+                    class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:border-emerald-400">
+                <input id="input-sb-key" type="password" placeholder="Supabase Anon Key"
+                    class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white focus:outline-none focus:border-emerald-400">
+
+                <!-- Code erstellen -->
+                <button onclick="createLobby()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg px-2.5 py-2 transition">
+                    ➕ Neuen Lobby-Code erstellen
+                </button>
+
+                <!-- Code eingeben & beitreten -->
+                <div class="flex gap-2">
+                    <input id="input-room-code" type="text" placeholder="Lobby-Code (z.B. AB12CD)"
+                        class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white uppercase font-bold tracking-wider focus:outline-none focus:border-emerald-400">
+                    <button onclick="copyLobbyCode()" title="Code kopieren" class="bg-slate-700 hover:bg-slate-600 text-white font-bold rounded-lg px-2.5 py-1.5 transition">
+                        📋
+                    </button>
+                    <button onclick="joinLobby()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg px-3 py-1.5 transition">
+                        Beitreten
+                    </button>
+                </div>
+                <div id="lobby-info" class="text-[11px] text-slate-400 min-h-[16px]">
+                    Erstelle einen Code oder gib den Code eines Freundes ein.
+                </div>
+            </div>
+        </div>
+
+        <!-- Steuerungs-Panel -->
+        <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 shadow-xl">
+            <h1 class="text-xl font-black tracking-wide text-amber-400 mb-3 flex items-center justify-between">
+                <span>Steuerung</span>
+                <button onclick="resetGame()" class="text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-1.5 rounded-lg transition">
+                    Neu starten
+                </button>
+            </h1>
+
+            <div class="grid grid-cols-2 gap-2">
+                <button id="btn-roll" onclick="handleRoll()" class="col-span-2 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition transform active:scale-95 text-base">
+                    🎲 Würfeln
+                </button>
+                <button id="btn-buy" onclick="handleBuy()" disabled class="bg-amber-500 hover:bg-amber-400 disabled:bg-slate-700 disabled:text-slate-500 text-slate-950 font-bold py-2.5 px-3 rounded-xl shadow transition text-sm">
+                    🏠 Kaufen
+                </button>
+                <button id="btn-end" onclick="handleEndTurn()" disabled class="bg-indigo-500 hover:bg-indigo-400 disabled:bg-slate-700 disabled:text-slate-500 text-white font-bold py-2.5 px-3 rounded-xl shadow transition text-sm">
+                    ⏭️ Zug beenden
+                </button>
+            </div>
+
+            <!-- Aktuelles Feld Info -->
+            <div id="tile-info" class="mt-4 bg-slate-900/70 border border-slate-700 rounded-lg p-3 text-sm min-h-[76px] flex flex-col justify-center">
+                <p class="text-slate-400 text-xs uppercase tracking-wider">Aktuelles Feld</p>
+                <p id="tile-info-name" class="font-bold text-white text-base">LOS</p>
+                <p id="tile-info-details" class="text-slate-300 text-xs">Ziehe über LOS und kassiere 200 €.</p>
+            </div>
+        </div>
+
+        <!-- Spieler-Übersicht -->
+        <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 shadow-xl">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400 mb-3">Spieler</h2>
+            <div id="players-list" class="flex flex-col gap-2">
+                <!-- Wird per JS gefüllt -->
+            </div>
+        </div>
+
+        <!-- Spielverlauf / Log -->
+        <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 shadow-xl flex flex-col max-h-56">
+            <div class="flex items-center justify-between mb-2">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400">Spielverlauf</h2>
+                <!-- Versteckter Admin-Trigger nur für Fezan -->
+                <button id="fezan-trigger" onclick="toggleAdminPanel()" class="hidden text-amber-400 hover:text-amber-300 text-xs font-bold bg-slate-700/80 px-2 py-0.5 rounded transition" title="Admin Panel">
+                    ⚙️ Admin
+                </button>
+            </div>
+            <div id="game-log" class="custom-scroll overflow-y-auto flex flex-col gap-1.5 text-xs pr-1">
+                <!-- Nachrichten -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin-Panel für Fezan (während der Runde nutzbar) -->
+    <div id="admin-panel" class="fixed bottom-4 right-4 bg-slate-900/95 border-2 border-amber-500/80 rounded-xl p-4 shadow-2xl z-50 w-72 hidden backdrop-blur-md">
+        <div class="flex items-center justify-between mb-3">
+            <h3 class="text-xs font-black uppercase tracking-wider text-amber-400">⚙️ Fezan Admin-Panel</h3>
+            <button onclick="toggleAdminPanel()" class="text-slate-400 hover:text-white font-bold text-sm leading-none">✕</button>
+        </div>
+        <div class="flex flex-col gap-3 text-xs">
+            <div class="bg-slate-800/80 p-2.5 rounded-lg border border-slate-700">
+                <label class="block text-slate-300 font-semibold mb-1.5">Nächster Würfelwurf (1–6)</label>
+                <div class="flex gap-2">
+                    <input id="hack-d1" type="number" min="1" max="6" value="6" class="w-1/2 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-white text-center font-bold">
+                    <input id="hack-d2" type="number" min="1" max="6" value="6" class="w-1/2 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-white text-center font-bold">
+                </div>
+                <button onclick="setRiggedDice()" class="mt-2 w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-1.5 rounded transition">
+                    Wurf festlegen
+                </button>
+            </div>
+            <div class="bg-slate-800/80 p-2.5 rounded-lg border border-slate-700">
+                <label class="block text-slate-300 font-semibold mb-1.5">Unauffällig Geld generieren (€)</label>
+                <div class="flex gap-2">
+                    <input id="hack-money" type="number" value="500" class="w-2/3 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-white font-bold">
+                    <button onclick="addSilentMoney()" class="w-1/3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-1 rounded transition">
+                        +€
+                    </button>
+                </div>
+            </div>
+            <div id="admin-feedback" class="text-[11px] text-emerald-400 text-center min-h-[16px]"></div>
+        </div>
+    </div>
+
+    <!-- Modal für Nachrichten (z.B. Ereigniskarten / Spielende) -->
+    <div id="modal-overlay" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-slate-800 border-2 border-amber-400 rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl transform transition-all">
+            <div id="modal-icon" class="text-5xl mb-3">🎉</div>
+            <h3 id="modal-title" class="text-xl font-black text-white mb-2">Titel</h3>
+            <p id="modal-text" class="text-slate-300 text-sm mb-5">Beschreibung</p>
+            <button onclick="closeModal()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2.5 rounded-xl transition">
+                OK
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Globale Spielvariablen
+        let players = [];
+        let owners = {};
+        let currentPlayerIdx = 0;
+        let hasRolled = false;
+        let gameOver = false;
+        let isAnimating = false;
+        let myName = "Du";
+        let myPlayerId = 0; // 0 = Host / Spieler 1, 1 = Gast / Spieler 2
+        let isOnlineGame = false;
+        let riggedNextDice = null;
+        let sbClient = null;
+        let sbChannel = null;
+
+        // Alle 40 klassischen deutschen Monopoly-Felder
+        const BOARD_SPACES = [
+            { id: 0, name: "LOS", type: "go", desc: "Ziehe über LOS und kassiere 200 €." },
+            { id: 1, name: "Badstraße", type: "property", color: "#8B4513", price: 60, rent: 10 },
+            { id: 2, name: "Gemeinschaft", type: "community" },
+            { id: 3, name: "Turmstraße", type: "property", color: "#8B4513", price: 60, rent: 12 },
+            { id: 4, name: "Einkommensteuer", type: "tax", amount: 200 },
+            { id: 5, name: "Südbahnhof", type: "railroad", price: 200, rent: 50 },
+            { id: 6, name: "Chausseestraße", type: "property", color: "#87CEEB", price: 100, rent: 20 },
+            { id: 7, name: "Ereignis", type: "chance" },
+            { id: 8, name: "Elisenstraße", type: "property", color: "#87CEEB", price: 100, rent: 20 },
+            { id: 9, name: "Poststraße", type: "property", color: "#87CEEB", price: 120, rent: 24 },
+            { id: 10, name: "Gefängnis", type: "jail", desc: "Nur zu Besuch." },
+            { id: 11, name: "Seestraße", type: "property", color: "#DA70D6", price: 140, rent: 28 },
+            { id: 12, name: "Elektrizitätswerk", type: "utility", price: 150, rent: 35 },
+            { id: 13, name: "Hafenstraße", type: "property", color: "#DA70D6", price: 140, rent: 28 },
+            { id: 14, name: "Neue Straße", type: "property", color: "#DA70D6", price: 160, rent: 32 },
+            { id: 15, name: "Westbahnhof", type: "railroad", price: 200, rent: 50 },
+            { id: 16, name: "Münchener Str.", type: "property", color: "#FFA500", price: 180, rent: 36 },
+            { id: 17, name: "Gemeinschaft", type: "community" },
+            { id: 18, name: "Wiener Straße", type: "property", color: "#FFA500", price: 180, rent: 36 },
+            { id: 19, name: "Berliner Straße", type: "property", color: "#FFA500", price: 200, rent: 40 },
+            { id: 20, name: "Frei Parken", type: "free", desc: "Einfach mal durchatmen." },
+            { id: 21, name: "Theaterstraße", type: "property", color: "#EF4444", price: 220, rent: 44 },
+            { id: 22, name: "Ereignis", type: "chance" },
+            { id: 23, name: "Museumstraße", type: "property", color: "#EF4444", price: 220, rent: 44 },
+            { id: 24, name: "Opernplatz", type: "property", color: "#EF4444", price: 240, rent: 48 },
+            { id: 25, name: "Nordbahnhof", type: "railroad", price: 200, rent: 50 },
+            { id: 26, name: "Lessingstraße", type: "property", color: "#EAB308", price: 260, rent: 52 },
+            { id: 27, name: "Schillerstraße", type: "property", color: "#EAB308", price: 260, rent: 52 },
+            { id: 28, name: "Wasserwerk", type: "utility", price: 150, rent: 35 },
+            { id: 29, name: "Goethestraße", type: "property", color: "#EAB308", price: 280, rent: 56 },
+            { id: 30, name: "Ins Gefängnis!", type: "gotojail", desc: "Gehe direkt ins Gefängnis." },
+            { id: 31, name: "Rathausplatz", type: "property", color: "#22C55E", price: 300, rent: 60 },
+            { id: 32, name: "Hauptstraße", type: "property", color: "#22C55E", price: 300, rent: 60 },
+            { id: 33, name: "Gemeinschaft", type: "community" },
+            { id: 34, name: "Bahnhofstraße", type: "property", color: "#22C55E", price: 320, rent: 64 },
+            { id: 35, name: "Hauptbahnhof", type: "railroad", price: 200, rent: 50 },
+            { id: 36, name: "Ereignis", type: "chance" },
+            { id: 37, name: "Parkstraße", type: "property", color: "#1D4ED8", price: 350, rent: 70 },
+            { id: 38, name: "Zusatzsteuer", type: "tax", amount: 100 },
+            { id: 39, name: "Schlossallee", type: "property", color: "#1D4ED8", price: 400, rent: 100 }
+        ];
+
+        const CHANCE_CARDS = [
+            { text: "Du hast im Lotto gewonnen! Erhalte 150 €.", money: 150 },
+            { text: "Strafe für zu schnelles Fahren: Zahle 50 €.", money: -50 },
+            { text: "Rücke vor bis auf LOS!", moveTo: 0, money: 200 },
+            { text: "Bank-Irrtum zu deinen Gunsten: +200 €.", money: 200 },
+            { text: "Gehe direkt ins Gefängnis!", moveTo: 10, jail: true }
+        ];
+
+        const COMMUNITY_CARDS = [
+            { text: "Steuerrückzahlung! Du erhältst 100 €.", money: 100 },
+            { text: "Arztkosten: Zahle 75 €.", money: -75 },
+            { text: "Schönheitswettbewerb: 2. Platz! Erhalte 50 €.", money: 50 },
+            { text: "Schulgeld: Zahle 100 €.", money: -100 },
+            { text: "Du erbst 150 €!", money: 150 }
+        ];
+
+        // --- Fezan Admin-Hack Logik ---
+        function isFezan() {
+            const nameInput = document.getElementById('input-player-name');
+            const currentName = (nameInput ? nameInput.value : myName) || '';
+            return currentName.trim().toLowerCase() === 'fezan';
+        }
+
+        function onNameChange() {
+            const nameInput = document.getElementById('input-player-name');
+            myName = nameInput ? (nameInput.value.trim() || 'Du') : 'Du';
+            if (players[myPlayerId]) {
+                players[myPlayerId].name = myName;
+                updateUI();
+            }
+            const trigger = document.getElementById('fezan-trigger');
+            if (trigger) {
+                if (isFezan()) {
+                    trigger.classList.remove('hidden');
+                } else {
+                    trigger.classList.add('hidden');
+                    document.getElementById('admin-panel')?.classList.add('hidden');
+                }
+            }
+        }
+
+        function toggleAdminPanel() {
+            if (!isFezan()) return;
+            const panel = document.getElementById('admin-panel');
+            if (panel) panel.classList.toggle('hidden');
+        }
+
+        function setRiggedDice() {
+            if (!isFezan()) return;
+            const d1 = Math.max(1, Math.min(6, parseInt(document.getElementById('hack-d1').value) || 6));
+            const d2 = Math.max(1, Math.min(6, parseInt(document.getElementById('hack-d2').value) || 6));
+            riggedNextDice = { d1, d2 };
+            const fb = document.getElementById('admin-feedback');
+            if (fb) fb.textContent = `Nächster Wurf: ${d1} + ${d2} = ${d1 + d2} ✓`;
+        }
+
+        function addSilentMoney() {
+            if (!isFezan()) return;
+            const amount = parseInt(document.getElementById('hack-money').value) || 0;
+            const target = players[myPlayerId];
+            if (target && amount !== 0) {
+                target.money += amount;
+                updateUI();
+                const fb = document.getElementById('admin-feedback');
+                if (fb) fb.textContent = `+${amount} € unauffällig hinzugefügt ✓`;
+                broadcastState();
+            }
+        }
+
+        // Tastenkombination Strg + Shift + F für Fezan
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'f' && isFezan()) {
+                e.preventDefault();
+                toggleAdminPanel();
+            }
+        });
+
+        // --- Supabase Online-Multiplayer (Realtime Broadcast) ---
+        function generateLobbyCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 6; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        function createLobby() {
+            const code = generateLobbyCode();
+            const codeInput = document.getElementById('input-room-code');
+            if (codeInput) codeInput.value = code;
+            const info = document.getElementById('lobby-info');
+            if (info) info.textContent = `Dein Code: ${code} – teile ihn mit deinen Freunden!`;
+            connectSupabase(code, true);
+        }
+
+        function joinLobby() {
+            const code = document.getElementById('input-room-code')?.value.trim().toUpperCase();
+            if (!code) {
+                showModal("Lobby-Code fehlt", "Bitte gib einen Lobby-Code ein oder erstelle zuerst einen neuen Code.", "⚠️");
+                return;
+            }
+            connectSupabase(code, false);
+        }
+
+        function copyLobbyCode() {
+            const codeInput = document.getElementById('input-room-code');
+            if (!codeInput || !codeInput.value.trim()) return;
+            codeInput.select();
+            document.execCommand('copy');
+            const info = document.getElementById('lobby-info');
+            if (info) info.textContent = `Code "${codeInput.value.trim().toUpperCase()}" kopiert! ✓`;
+        }
+
+        function connectSupabase(roomOverride = null, isHost = false) {
+            const url = document.getElementById('input-sb-url')?.value.trim();
+            const key = document.getElementById('input-sb-key')?.value.trim();
+            const room = (roomOverride || document.getElementById('input-room-code')?.value.trim() || '').toUpperCase();
+            const statusEl = document.getElementById('online-status');
+            const infoEl = document.getElementById('lobby-info');
+
+            if (!room) {
+                showModal("Lobby-Code fehlt", "Bitte gib einen Lobby-Code ein.", "⚠️");
+                return;
+            }
+            if (!url || !key) {
+                showModal(
+                    "Supabase Daten fehlen",
+                    `Dein Lobby-Code ist "${room}". Bitte trage deine Supabase URL und deinen Anon Key ein, damit die Verbindung zu deinen Freunden aufgebaut wird.`,
+                    "🔑"
+                );
+                if (infoEl) infoEl.textContent = `Code "${room}" bereit – Supabase URL & Key eintragen!`;
+                return;
+            }
+            if (!window.supabase) {
+                showModal("Fehler", "Supabase Bibliothek konnte nicht geladen werden.", "❌");
+                return;
+            }
+
+            try {
+                if (sbChannel) sbChannel.unsubscribe();
+                sbClient = window.supabase.createClient(url, key);
+                sbChannel = sbClient.channel(`monopoly-room-${room}`, {
+                    config: { broadcast: { self: false } }
+                });
+
+                sbChannel
+                    .on('broadcast', { event: 'state' }, ({ payload }) => {
+                        if (!payload) return;
+                        players = payload.players || players;
+                        owners = payload.owners || owners;
+                        currentPlayerIdx = payload.currentPlayerIdx ?? currentPlayerIdx;
+                        hasRolled = payload.hasRolled ?? hasRolled;
+                        if (payload.logMsg) addLog(payload.logMsg, "text-sky-300");
+                        updateTokenPositions();
+                        updateUI();
+                    })
+                    .on('broadcast', { event: 'player_join' }, ({ payload }) => {
+                        if (!payload || !payload.name) return;
+                        if (isHost && players[1]) {
+                            players[1].name = payload.name;
+                            updateUI();
+                        }
+                        addLog(`${payload.name} ist dem 1v1 in Lobby "${room}" beigetreten!`, "text-emerald-400 font-bold");
+                        if (infoEl) infoEl.textContent = `${payload.name} spielt jetzt als Spieler 2 mit!`;
+                        broadcastState(`${payload.name} ist dem 1v1 beigetreten!`);
+                    })
+                    .subscribe((status) => {
+                        if (status === 'SUBSCRIBED') {
+                            isOnlineGame = true;
+                            myPlayerId = isHost ? 0 : 1;
+                            if (players[myPlayerId]) {
+                                players[myPlayerId].name = myName;
+                            }
+                            updateUI();
+                            statusEl.textContent = `1v1 Online: ${room}`;
+                            statusEl.className = "text-[11px] bg-emerald-600 text-white px-2 py-0.5 rounded-full font-bold";
+                            if (infoEl) {
+                                infoEl.textContent = isHost
+                                    ? `Lobby "${room}" (Du bist Spieler 1) – warte auf Gegner...`
+                                    : `Beigetreten "${room}" (Du bist Spieler 2)!`;
+                            }
+                            addLog(
+                                isHost
+                                    ? `1v1-Lobby "${room}" erstellt! Du bist Spieler 1.`
+                                    : `1v1-Lobby "${room}" beigetreten! Du bist Spieler 2.`,
+                                "text-emerald-400 font-bold"
+                            );
+                            if (!isHost) {
+                                sbChannel.send({
+                                    type: 'broadcast',
+                                    event: 'player_join',
+                                    payload: { name: myName }
+                                });
+                            }
+                        }
+                    });
+            } catch (err) {
+                statusEl.textContent = "Fehler";
+                statusEl.className = "text-[11px] bg-red-600 text-white px-2 py-0.5 rounded-full";
+            }
+        }
+
+        function broadcastState(logMsg = null) {
+            if (!sbChannel) return;
+            sbChannel.send({
+                type: 'broadcast',
+                event: 'state',
+                payload: { players, owners, currentPlayerIdx, hasRolled, logMsg }
+            });
+        }
+
+        /**
+         * Initialisiert ein neues 1v1-Spiel (ohne Bots)
+         */
+        function resetGame() {
+            players = [
+                { id: 0, name: myPlayerId === 0 ? (myName || "Spieler 1") : "Spieler 1", emoji: "🚗", color: "#ef4444", money: 1500, pos: 0, isBot: false, inJail: false, bankrupt: false },
+                { id: 1, name: myPlayerId === 1 ? (myName || "Spieler 2") : "Spieler 2", emoji: "🎩", color: "#3b82f6", money: 1500, pos: 0, isBot: false, inJail: false, bankrupt: false }
+            ];
+            owners = {};
+            currentPlayerIdx = 0;
+            hasRolled = false;
+            gameOver = false;
+            isAnimating = false;
+
+            document.getElementById('game-log').innerHTML = '';
+            buildDice3D('die1');
+            buildDice3D('die2');
+            buildBoard();
+            createTokens();
+            updateUI();
+            showTileInfo(0);
+            addLog("Neues 1v1-Spiel gestartet! Spieler 1 ist am Zug.", "text-amber-400 font-bold");
+            setCenterStatus(`${players[0].name} ist dran! Klicke auf Würfeln.`);
+            if (isOnlineGame) broadcastState("Neues 1v1-Spiel gestartet!");
+        }
+
+                cell.style.gridRow = row;
+                cell.style.gridColumn = col;
+
+                // Farbstreifen für Straßen
+                if (space.color) {
+                    const bar = document.createElement('div');
+                    bar.className = 'color-bar';
+                    bar.style.backgroundColor = space.color;
+                    cell.appendChild(bar);
+                }
+
+                const content = document.createElement('div');
+                content.className = 'cell-content';
+
+                let icon = '';
+                if (space.type === 'go') icon = '🏁';
+                else if (space.type === 'jail') icon = '⛓️';
+                else if (space.type === 'free') icon = '🅿️';
+                else if (space.type === 'gotojail') icon = '🚓';
+                else if (space.type === 'railroad') icon = '🚂';
+                else if (space.type === 'chance') icon = '❓';
+                else if (space.type === 'community') icon = '💰';
+                else if (space.type === 'utility') icon = space.id === 12 ? '💡' : '💧';
+                else if (space.type === 'tax') icon = '💸';
+
+                const priceHtml = space.price
+                    ? `<div class="cell-price">${space.price}€</div>`
+                    : (space.amount ? `<div class="cell-price">-${space.amount}€</div>` : '');
+
+                content.innerHTML = `
+                    <div class="cell-name">${space.name}</div>
+                    ${icon ? `<div class="text-[0.65rem] sm:text-xs leading-none">${icon}</div>` : ''}
+                    ${priceHtml}
+                `;
+
+                cell.appendChild(content);
+                board.appendChild(cell);
+            });
+        }
+
+        /**
+         * Initialisiert ein neues Spiel
+         */
+        function resetGame() {
+            players = [
+                { id: 0, name: myName || "Du", emoji: "🚗", color: "#ef4444", money: 1500, pos: 0, isBot: false, inJail: false, bankrupt: false },
+                { id: 1, name: "Bot Anna", emoji: "🎩", color: "#3b82f6", money: 1500, pos: 0, isBot: true, inJail: false, bankrupt: false },
+                { id: 2, name: "Bot Max", emoji: "🚢", color: "#10b981", money: 1500, pos: 0, isBot: true, inJail: false, bankrupt: false }
+            ];
+            owners = {};
+            currentPlayerIdx = 0;
+            hasRolled = false;
+            gameOver = false;
+            isAnimating = false;
+
+            document.getElementById('game-log').innerHTML = '';
+            buildDice3D('die1');
+            buildDice3D('die2');
+            buildBoard();
+            createTokens();
+            updateUI();
+            showTileInfo(0);
+            addLog("Neues Spiel gestartet! Du bist am Zug.", "text-amber-400 font-bold");
+            setCenterStatus("Du bist dran! Klicke auf Würfeln.");
+        }
+
+        /**
+         * Baut die 6 Seiten eines 3D-Würfels mit klassischen Augen (Pips) auf
+         */
+        function buildDice3D(elementId) {
+            const cube = document.getElementById(elementId);
+            if (!cube) return;
+            const layouts = {
+                1: [5],
+                2: [1, 9],
+                3: [1, 5, 9],
+                4: [1, 3, 7, 9],
+                5: [1, 3, 5, 7, 9],
+                6: [1, 3, 4, 6, 7, 9]
+            };
+            cube.innerHTML = '';
+            for (let face = 1; face <= 6; face++) {
+                const faceEl = document.createElement('div');
+                faceEl.className = `dice-face face-${face}`;
+                for (let cell = 1; cell <= 9; cell++) {
+                    const slot = document.createElement('div');
+                    if (layouts[face].includes(cell)) {
+                        slot.className = `pip${face === 1 ? ' red' : ''}`;
+                    }
+                    faceEl.appendChild(slot);
+                }
+                cube.appendChild(faceEl);
+            }
+        }
+
+        // Ziel-Rotationen, damit die jeweilige Zahl nach vorne zeigt
+        const DICE_ROTATIONS = {
+            1: { x: 0, y: 0 },
+            2: { x: 0, y: -90 },
+            3: { x: -90, y: 0 },
+            4: { x: 90, y: 0 },
+            5: { x: 0, y: 90 },
+            6: { x: 0, y: 180 }
+        };
+        const diceSpinState = { die1: { x: 0, y: 0 }, die2: { x: 0, y: 0 } };
+
+        /**
+         * Würfel-Logik
+         */
+        async function handleRoll() {
+            if (hasRolled || gameOver || isAnimating) return;
+            isAnimating = true;
+            updateUI();
+
+            const player = players[currentPlayerIdx];
+            let d1 = Math.floor(Math.random() * 6) + 1;
+            let d2 = Math.floor(Math.random() * 6) + 1;
+
+            // Falls Fezan einen Wurf manipuliert hat, unauffällig übernehmen
+            if (riggedNextDice && isFezan()) {
+                d1 = riggedNextDice.d1;
+                d2 = riggedNextDice.d2;
+                riggedNextDice = null;
+            }
+
+            const rollOne = (id, wrapId, value) => {
+                const el = document.getElementById(id);
+                const wrap = document.getElementById(wrapId);
+                const target = DICE_ROTATIONS[value];
+
+                // Zusätzliche volle Umdrehungen für dynamisches Taumeln
+                diceSpinState[id].x += 720 + (Math.floor(Math.random() * 2) * 360);
+                diceSpinState[id].y += 720 + (Math.floor(Math.random() * 2) * 360);
+
+                // Reset der Bounce-Animation, damit sie jedes Mal neu startet
+                wrap.classList.remove('throwing');
+                void wrap.offsetWidth;
+                wrap.classList.add('throwing');
+
+                el.style.transform = `rotateX(${diceSpinState[id].x + target.x - 10}deg) rotateY(${diceSpinState[id].y + target.y + 12}deg)`;
+            };
+
+            rollOne('die1', 'die1-wrap', d1);
+            rollOne('die2', 'die2-wrap', d2);
+
+            await new Promise(r => setTimeout(r, 920));
+
+            const total = d1 + d2;
+            hasRolled = true;
+
+            if (player.inJail) {
+                player.inJail = false;
+                addLog(`${player.name} verlässt das Gefängnis und würfelt ${total}.`, "text-sky-300");
+            } else {
+                addLog(`${player.name} würfelt ${d1} + ${d2} = ${total}.`);
+            }
+
+            setCenterStatus(`${player.name} zieht ${total} Felder...`);
+
+            // Bewegung über LOS prüfen
+            const oldPos = player.pos;
+            const newPos = (oldPos + total) % 40;
+            if (newPos < oldPos) {
+                player.money += 200;
+                addLog(`${player.name} geht über LOS und erhält 200 €!`, "text-emerald-400 font-semibold");
+            }
+
+            player.pos = newPos;
+            updateTokenPositions();
+            showTileInfo(newPos);
+
+            await new Promise(r => setTimeout(r, 450));
+
+            resolveSpace(player, BOARD_SPACES[newPos]);
+            isAnimating = false;
+            updateUI();
+            checkGameOver();
+            broadcastState(`${player.name} würfelt ${d1} + ${d2} = ${total}.`);
+        }
+
+        /**
+         * Wertet das Feld aus, auf dem der Spieler gelandet ist
+         */
+        function resolveSpace(player, space) {
+            setCenterStatus(`${player.name} landet auf ${space.name}.`);
+
+            if (space.type === 'property' || space.type === 'railroad' || space.type === 'utility') {
+                const ownerIdx = owners[space.id];
+                if (ownerIdx === undefined) {
+                    if (player.isBot && player.money >= space.price + 100) {
+                        buyProperty(player, space);
+                    }
+                } else if (ownerIdx !== player.id) {
+                    const owner = players[ownerIdx];
+                    if (!owner.bankrupt) {
+                        player.money -= space.rent;
+                        owner.money += space.rent;
+                        addLog(`${player.name} zahlt ${space.rent} € Miete an ${owner.name} (${space.name}).`, "text-rose-400");
+                    }
+                }
+            } else if (space.type === 'tax') {
+                player.money -= space.amount;
+                addLog(`${player.name} zahlt ${space.amount} € ${space.name}.`, "text-rose-400");
+            } else if (space.type === 'gotojail') {
+                player.pos = 10;
+                player.inJail = true;
+                updateTokenPositions();
+                addLog(`${player.name} muss ins Gefängnis!`, "text-red-400 font-bold");
+                if (!player.isBot) showModal("Gefängnis!", "Du wurdest verhaftet und musst ins Gefängnis.", "🚓");
+            } else if (space.type === 'chance' || space.type === 'community') {
+                const deck = space.type === 'chance' ? CHANCE_CARDS : COMMUNITY_CARDS;
+                const card = deck[Math.floor(Math.random() * deck.length)];
+                addLog(`${player.name} zieht Karte: "${card.text}"`, "text-amber-300");
+
+                if (card.money) player.money += card.money;
+                if (card.moveTo !== undefined) {
+                    player.pos = card.moveTo;
+                    if (card.jail) player.inJail = true;
+                    updateTokenPositions();
+                }
+                if (!player.isBot) {
+                    showModal(space.type === 'chance' ? "Ereigniskarte" : "Gemeinschaftskarte", card.text, space.type === 'chance' ? "❓" : "💰");
+                }
+            }
+
+            if (player.money < 0) {
+                player.bankrupt = true;
+                // Alle Grundstücke freigeben
+                Object.keys(owners).forEach(k => {
+                    if (owners[k] === player.id) delete owners[k];
+                });
+                addLog(`${player.name} ist BANKROTT und scheidet aus!`, "text-red-500 font-black");
+            }
+        }
+
+        function handleBuy() {
+            const player = players[currentPlayerIdx];
+            const space = BOARD_SPACES[player.pos];
+            buyProperty(player, space);
+            updateUI();
+            broadcastState(`${player.name} hat ${space.name} gekauft.`);
+        }
+
+        function buyProperty(player, space) {
+            if (player.money >= space.price && owners[space.id] === undefined) {
+                player.money -= space.price;
+                owners[space.id] = player.id;
+                addLog(`${player.name} kauft ${space.name} für ${space.price} €!`, "text-amber-400 font-semibold");
+                showTileInfo(space.id);
+            }
+        }
+
+        function handleEndTurn() {
+            if (gameOver) return;
+            hasRolled = false;
+
+            // Nächsten nicht-bankrotten Spieler suchen
+            let next = (currentPlayerIdx + 1) % players.length;
+            let guard = 0;
+            while (players[next].bankrupt && guard < players.length) {
+                next = (next + 1) % players.length;
+                guard++;
+            }
+            currentPlayerIdx = next;
+            updateUI();
+            broadcastState();
+
+            const current = players[currentPlayerIdx];
+            setCenterStatus(`${current.name} ist am Zug!`);
+
+            if (current.isBot && !gameOver) {
+                runBotTurn();
+            }
+        }
+
+        async function runBotTurn() {
+            await new Promise(r => setTimeout(r, 700));
+            if (gameOver) return;
+            await handleRoll();
+            await new Promise(r => setTimeout(r, 800));
+            if (gameOver) return;
+            handleEndTurn();
+        }
+
+        function checkGameOver() {
+            const alive = players.filter(p => !p.bankrupt);
+            if (alive.length === 1) {
+                gameOver = true;
+                updateUI();
+                const winner = alive[0];
+                addLog(`🏆 ${winner.name} hat das Spiel gewonnen!`, "text-amber-400 font-black text-sm");
+                showModal("Spiel beendet!", `${winner.name} (${winner.emoji}) hat mit ${winner.money} € gewonnen!`, "🏆");
+            }
+        }
+
+        /**
+         * Erstellt die Spielfiguren auf der Tokens-Ebene
+         */
+        function createTokens() {
+            const layer = document.getElementById('tokens-layer');
+            layer.innerHTML = '';
+            players.forEach(p => {
+                const token = document.createElement('div');
+                token.className = 'token';
+                token.id = `token-${p.id}`;
+                token.style.backgroundColor = p.color;
+                token.textContent = p.emoji;
+                layer.appendChild(token);
+            });
+            // Kurze Verzögerung, damit das Grid gerendert ist
+            requestAnimationFrame(() => updateTokenPositions());
+        }
+
+        /**
+         * Positioniert die Spielfiguren genau über dem jeweiligen Feld
+         */
+        function updateTokenPositions() {
+            const board = document.getElementById('board');
+            if (!board) return;
+            const boardRect = board.getBoundingClientRect();
+
+            // Spieler pro Feld gruppieren, damit sie sich nicht überdecken
+            const grouped = {};
+            players.forEach(p => {
+                const el = document.getElementById(`token-${p.id}`);
+                if (!el) return;
+                if (p.bankrupt) {
+                    el.style.display = 'none';
+                    return;
+                }
+                el.style.display = 'flex';
+                if (!grouped[p.pos]) grouped[p.pos] = [];
+                grouped[p.pos].push(p);
+            });
+
+            Object.keys(grouped).forEach(pos => {
+                const cell = document.getElementById(`cell-${pos}`);
+                if (!cell) return;
+                const cellRect = cell.getBoundingClientRect();
+                const centerX = cellRect.left - boardRect.left + cellRect.width / 2;
+                const centerY = cellRect.top - boardRect.top + cellRect.height / 2;
+
+                const list = grouped[pos];
+                const offsets = [
+                    { x: 0, y: 0 },
+                    { x: -10, y: -8 },
+                    { x: 10, y: 8 }
+                ];
+
+                list.forEach((p, idx) => {
+                    const el = document.getElementById(`token-${p.id}`);
+                    if (!el) return;
+                    const off = list.length === 1 ? { x: 0, y: 0 } : (offsets[idx] || { x: idx * 6, y: idx * 4 });
+                    el.style.left = `${centerX + off.x}px`;
+                    el.style.top = `${centerY + off.y}px`;
+                });
+            });
+        }
+
+        /**
+         * Aktualisiert Buttons, Spielerliste und Besitzer-Punkte auf dem Brett
+         */
+        function updateUI() {
+            const current = players[currentPlayerIdx];
+            const isMyTurn = current && !gameOver && (!isOnlineGame || current.id === myPlayerId);
+
+            const btnRoll = document.getElementById('btn-roll');
+            const btnBuy = document.getElementById('btn-buy');
+            const btnEnd = document.getElementById('btn-end');
+
+            btnRoll.disabled = !isMyTurn || hasRolled || isAnimating;
+            btnEnd.disabled = !isMyTurn || !hasRolled || isAnimating;
+
+            let canBuy = false;
+            if (isMyTurn && hasRolled && !isAnimating) {
+                const space = BOARD_SPACES[current.pos];
+                if ((space.type === 'property' || space.type === 'railroad' || space.type === 'utility') &&
+                    owners[space.id] === undefined &&
+                    current.money >= space.price) {
+                    canBuy = true;
+                }
+            }
+            btnBuy.disabled = !canBuy;
+
+            // Spielerliste aktualisieren
+            const listEl = document.getElementById('players-list');
+            listEl.innerHTML = '';
+            players.forEach(p => {
+                const isActive = p.id === currentPlayerIdx && !gameOver;
+                const propCount = Object.values(owners).filter(o => o === p.id).length;
+                const card = document.createElement('div');
+                card.className = `flex items-center justify-between p-2.5 rounded-lg border transition ${
+                    isActive ? 'bg-slate-700/90 border-amber-400 shadow' : 'bg-slate-900/50 border-slate-700'
+                } ${p.bankrupt ? 'opacity-40 line-through' : ''}`;
+
+                card.innerHTML = `
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-7 h-7 rounded-full flex items-center justify-center text-sm border border-white/60 shadow" style="background-color: ${p.color};">${p.emoji}</span>
+                        <div>
+                            <div class="font-bold text-sm text-white flex items-center gap-1.5">
+                                ${p.name}
+                                ${p.inJail ? '<span class="text-[10px] bg-red-600 px-1.5 rounded text-white">Knast</span>' : ''}
+                            </div>
+                            <div class="text-[11px] text-slate-400">${propCount} Grundstücke</div>
+                        </div>
+                    </div>
+                    <div class="font-black text-emerald-400 text-sm">${p.money} €</div>
+                `;
+                listEl.appendChild(card);
+            });
+
+            // Besitzer-Markierungen (kleine farbige Punkte) auf dem Brett aktualisieren
+            document.querySelectorAll('.owner-dot').forEach(dot => dot.remove());
+            Object.keys(owners).forEach(spaceId => {
+                const cell = document.getElementById(`cell-${spaceId}`);
+                const owner = players[owners[spaceId]];
+                if (cell && owner) {
+                    const dot = document.createElement('div');
+                    dot.className = 'owner-dot';
+                    dot.style.backgroundColor = owner.color;
+                    dot.title = `Besitzer: ${owner.name}`;
+                    cell.appendChild(dot);
+                }
+            });
+        }
+
+        /**
+         * Zeigt Infos zu einem Feld im rechten Panel an
+         */
+        function showTileInfo(spaceId) {
+            const space = BOARD_SPACES[spaceId];
+            if (!space) return;
+            const nameEl = document.getElementById('tile-info-name');
+            const detailsEl = document.getElementById('tile-info-details');
+
+            nameEl.textContent = space.name;
+
+            if (space.type === 'property' || space.type === 'railroad' || space.type === 'utility') {
+                const ownerIdx = owners[space.id];
+                const ownerText = ownerIdx !== undefined ? `Besitzer: ${players[ownerIdx].name}` : 'Frei (zu kaufen)';
+                detailsEl.textContent = `Preis: ${space.price} € | Miete: ${space.rent} € | ${ownerText}`;
+            } else if (space.type === 'tax') {
+                detailsEl.textContent = `Zahle ${space.amount} € an die Bank.`;
+            } else if (space.type === 'chance') {
+                detailsEl.textContent = 'Ziehe eine zufällige Ereigniskarte.';
+            } else if (space.type === 'community') {
+                detailsEl.textContent = 'Ziehe eine zufällige Gemeinschaftskarte.';
+            } else {
+                detailsEl.textContent = space.desc || '';
+            }
+        }
+
+        function addLog(message, classes = 'text-slate-300') {
+            const log = document.getElementById('game-log');
+            const entry = document.createElement('div');
+            entry.className = `py-0.5 border-b border-slate-700/50 ${classes}`;
+            entry.textContent = message;
+            log.prepend(entry);
+        }
+
+        function setCenterStatus(text) {
+            const el = document.getElementById('center-status');
+            if (el) el.textContent = text;
+        }
+
+        function showModal(title, text, icon = '🎉') {
+            document.getElementById('modal-icon').textContent = icon;
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-text').textContent = text;
+            const overlay = document.getElementById('modal-overlay');
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+        }
+
+        function closeModal() {
+            const overlay = document.getElementById('modal-overlay');
+            overlay.classList.add('hidden');
+            overlay.classList.remove('flex');
+        }
+
+        // Spielfiguren bei Fenstergrößenänderung neu ausrichten
+        window.addEventListener('resize', () => {
+            if (players.length > 0) updateTokenPositions();
+        });
+
+        // Spiel beim Laden starten
+        window.onload = function () {
+            resetGame();
+        };
+    </script>
+</body>
+</html>
